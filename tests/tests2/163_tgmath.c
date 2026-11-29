@@ -261,6 +261,116 @@ int main(void)
         check("nexttoward side effect value", r > ld);
     }
 
+    /* --- C17 7.25p4: every generic parameter maps integers to double
+       *before* the types are combined.  A plain "f + n" would be float,
+       *so pow(1.0f, 2) must still select the double function. --- */
+    check("pow(1.0f,2) type", RT(pow(1.0f, 2)) == 2);
+    check("pow(2,1.0f) type", RT(pow(2, 1.0f)) == 2);
+    check("pow(1.0f,2) value", pow(1.0f, 2) == 1.0);
+    /* all three positions of fma() */
+    check("fma(int,f,f) type", RT(fma(1, 2.0f, 3.0f)) == 2);
+    check("fma(f,int,f) type", RT(fma(1.0f, 2, 3.0f)) == 2);
+    check("fma(f,f,int) type", RT(fma(1.0f, 2.0f, 3)) == 2);
+    check("fma(f,f,f) type", RT(fma(1.0f, 2.0f, 3.0f)) == 1);
+    check("fma(int,f,f) value", fma(1, 2.0f, 3.0f) == 5.0);
+
+    /* --- integer bit-fields in multi-argument macros --- */
+    {
+        struct { int b:3; unsigned u:2; const int cb:2; } bf = { 1, 1, 1 };
+
+        check("pow(bit-field,float) type", RT(pow(bf.b, f)) == 2);
+        check("atan2(float,bit-field) type", RT(atan2(f, bf.b)) == 2);
+        check("hypot(bit-field,float) type", RT(hypot(bf.b, f)) == 2);
+        check("fmod(float,bit-field) type", RT(fmod(f, bf.b)) == 2);
+        check("copysign(float,bit-field) type",
+              RT(copysign(f, bf.b)) == 2);
+        check("fdim(float,bit-field) type", RT(fdim(f, bf.b)) == 2);
+        check("fmax(float,bit-field) type", RT(fmax(f, bf.b)) == 2);
+        check("fmin(float,bit-field) type", RT(fmin(f, bf.b)) == 2);
+        check("nextafter(float,bit-field) type",
+              RT(nextafter(f, bf.b)) == 2);
+        check("remainder(float,bit-field) type",
+              RT(remainder(f, bf.b)) == 2);
+        check("fma(bit-field,float,float) type",
+              RT(fma(bf.b, f, f)) == 2);
+        check("sqrt(const bit-field) type", RT(sqrt(bf.cb)) == 2);
+        check("sqrt(unsigned bit-field) type", RT(sqrt(bf.u)) == 2);
+    }
+
+    /* --- const / volatile lvalues: lvalue conversion strips the
+       qualifiers, so the underlying real type still selects the
+       function (6.5.1.1p2) --- */
+    {
+        const float cf = 1.0f;
+        volatile long double vld = 1.0L;
+        const volatile double cvd = 1.0;
+
+        check("sin(const float) type", RT(sin(cf)) == 1);
+        check("cos(volatile long double) type", RT(cos(vld)) == 3);
+        check("exp(const volatile double) type", RT(exp(cvd)) == 2);
+        check("pow(const float,int) type", RT(pow(cf, 2)) == 2);
+    }
+
+    /* --- exactly one evaluation per argument, for each arity and for
+       the pointer out-parameter forms (6.5.1.1p2 does not evaluate the
+       controlling expression; the call itself evaluates it once) --- */
+    {
+        double x = 0.5, y = 2.0;
+        long double xl = 0.5L;
+        int n = 0, e = 0, q = 0;
+        double ip;
+        long double lip;
+        int lx = 0;
+
+        (void)sin((double)n++);
+        check("sin evaluates once", n == 1);
+        n = 0;
+        (void)pow((double)n++, 2.0);
+        check("pow evaluates once", n == 1);
+        n = 0;
+        (void)pow(2.0, (double)n++);
+        check("pow second arg once", n == 1);
+        n = 0;
+        (void)fma((double)n++, x, y);
+        check("fma arg1 once", n == 1);
+        n = 0;
+        (void)fma(x, (double)n++, y);
+        check("fma arg2 once", n == 1);
+        n = 0;
+        (void)fma(x, y, (double)n++);
+        check("fma arg3 once", n == 1);
+        n = 0;
+        (void)frexp((double)n++, &e);
+        check("frexp evaluates once", n == 1);
+        n = 0;
+        (void)remquo((double)n++, y, &q);
+        check("remquo evaluates once", n == 1);
+        n = 0;
+        (void)ldexp((double)n++, 2);
+        check("ldexp evaluates once", n == 1);
+        n = 0;
+        (void)modf((double)n++, &ip);
+        check("modf (not generic) evaluates once", n == 1);
+        (void)modfl((long double)(lx++), &lip);
+        check("modfl evaluates once", lx == 1);
+        (void)xl;
+    }
+
+    /* --- modf is *not* a type-generic macro in <tgmath.h> (7.25 has no
+       modf entry: its second parameter is a pointer), so it must remain
+       the plain <math.h> function: addressable, and always double --- */
+    {
+        double (*fp)(double, double *) = modf;
+        double ip = 0.0;
+        double frac = fp(2.5, &ip);
+        check("modf address is the double function",
+              _Generic(fp, double (*)(double, double *): 1, default: 0));
+        check("modf call type", RT(modf(1.0f, &ip)) == 2);
+        check("modf call value", frac == 0.5 && ip == 2.0);
+        ip = 0.0;
+        check("(modf)(float) type", RT((modf)(1.0f, &ip)) == 2);
+    }
+
     if (failures) {
         printf("%d tgmath test(s) failed\n", failures);
         return 1;
