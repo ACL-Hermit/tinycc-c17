@@ -254,3 +254,11 @@ force:
 
 clean :
 	rm -f fred.txt *.output *.o *.a *.exe *.dll *.so *.def $(GEN-ALWAYS)
+164_complex_unsupported.test: T1 = \
+	$(TCC) -std=c17 $1 -o $*.exe && ./$*.exe && \
+	echo "--- _Complex ---" && $(TCC) -std=c17 -DERR_COMPLEX -c $1 -o $*.o ; \
+	echo "--- _Imaginary ---" && $(TCC) -std=c17 -DERR_IMAGINARY -c $1 -o $*.o ; \
+	echo "--- complex.h ---" && $(TCC) -std=c17 -DERR_HEADER -c $1 -o $*.o ; \
+	echo "--- c11 ---" && $(TCC) -std=c11 $1 -o $*.exe && ./$*.exe ; true
+
+164_complex_unsupported.test: GEN = $(GEN-TCC)
