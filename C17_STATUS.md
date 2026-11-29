@@ -177,7 +177,11 @@ no `.c` file:
   mode, last-option-wins.
 - `161_compound_literal`, `162_inline` (two-file linkage test),
   `163_tgmath` (needs `-lm`), `165_stdint_inttypes`,
-  `166_stddef_stdbool` (`max_align_t` visible in C11/C17, not C99).
+  `166_stddef_stdbool` (`max_align_t` visible in C11/C17, not C99),
+  `167_float_limits` (`<float.h>`/`<limits.h>`, also the freestanding
+  fallback), `168_variadic_macros` (`__VA_ARGS__`, `#`/`##`,
+  `-std=c17`), `169_enum_compat` (enumerator lists, trailing commas,
+  enum/underlying-type compatibility).
 - `164_complex_unsupported` — negative test: `_Complex` is an error.
 
 Cross-compiler smoke tests build `tcctest.c` for the 21 targets in

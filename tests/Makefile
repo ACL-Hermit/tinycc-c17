@@ -79,7 +79,9 @@ C17_TESTS = \
  164_complex_unsupported \
  165_stdint_inttypes \
  166_stddef_stdbool \
- 167_float_limits
+ 167_float_limits \
+ 168_variadic_macros \
+ 169_enum_compat
 
 C17_TESTS_D = $(addsuffix .test,$(C17_TESTS))
 # Catch stale/misspelled entries: every name above must have a .c file in
