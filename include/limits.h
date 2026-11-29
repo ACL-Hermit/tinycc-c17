@@ -76,26 +76,27 @@
 /* C17 5.2.4.2.1p1: each macro has the type of the corresponding object
    after the integer promotions, i.e. LONG_* are long and ULONG_MAX is
    unsigned long, whatever the width of long is.  The values must not be
-   spelled as int, long long or unsigned long long constants. */
+   spelled as int, long long or unsigned long long constants, and they
+   must be representable in that type, hence the width test.  */
 #ifndef LONG_MIN
-#if defined __LP64__ || defined _WIN64
+#if __SIZEOF_LONG__ == 8
 #define LONG_MIN (-9223372036854775807L - 1)
 #else
-#define LONG_MIN (-9223372036854775807L - 1)
+#define LONG_MIN (-2147483647L - 1)
 #endif
 #endif
 #ifndef LONG_MAX
-#if defined __LP64__ || defined _WIN64
+#if __SIZEOF_LONG__ == 8
 #define LONG_MAX 9223372036854775807L
 #else
-#define LONG_MAX 9223372036854775807L
+#define LONG_MAX 2147483647L
 #endif
 #endif
 #ifndef ULONG_MAX
-#if defined __LP64__ || defined _WIN64
+#if __SIZEOF_LONG__ == 8
 #define ULONG_MAX 18446744073709551615UL
 #else
-#define ULONG_MAX 18446744073709551615UL
+#define ULONG_MAX 4294967295UL
 #endif
 #endif
 
