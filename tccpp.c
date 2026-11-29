@@ -406,11 +406,9 @@ static void check_ucn_ident(unsigned int n, int initial)
 {
     int i;
     check_ucn(n);
-    if (n < 0xA0) {
-        /* only characters that take part in identifiers may be spelled */
-        if (n >= 0x80 || !(isidnum_table[n - CH_EOF] & IS_ID))
-            tcc_error("0x%x is not a valid universal character in an identifier", n);
-    }
+    /* C17 6.4.2.1p1: below 00A0 only $, @ and ` are spellable */
+    if (n < 0xA0 && n != 0x24 && n != 0x40 && n != 0x60)
+        tcc_error("0x%x is not a valid universal character in an identifier", n);
     if (!initial)
         return;
     if (n >= '0' && n <= '9')
@@ -421,10 +419,10 @@ static void check_ucn_ident(unsigned int n, int initial)
 }
 
 /* parse a universal character name at '*pp' (which must point at the
-   '\\'), return its value and leave '*pp' after it */
+   'u' or 'U' of the name), return its value and leave '*pp' after it */
 static unsigned int ucn_parse(uint8_t **pp, int ident, int initial)
 {
-    uint8_t *p = *pp + 1;
+    uint8_t *p = *pp;
     int i, ndig, c, d;
     unsigned int n = 0;
 
@@ -2104,7 +2102,7 @@ ST_FUNC void preprocess(int is_bof)
 /* evaluate escape codes in a string. */
 static void parse_escape_string(CString *outstr, const uint8_t *buf, int is_long)
 {
-    int c, n, i;
+    int c, n, i, ucn;
     const uint8_t *p;
 
     p = buf;
@@ -2134,9 +2132,9 @@ static void parse_escape_string(CString *outstr, const uint8_t *buf, int is_long
                 }
                 c = n;
                 goto add_char_nonext;
-            case 'x': i = 0; goto parse_hex_or_ucn;
-            case 'u': i = 4; goto parse_hex_or_ucn;
-            case 'U': i = 8; goto parse_hex_or_ucn;
+            case 'x': i = 0; ucn = 0; goto parse_hex_or_ucn;
+            case 'u': i = 4; ucn = 1; goto parse_hex_or_ucn;
+            case 'U': i = 8; ucn = 1; goto parse_hex_or_ucn;
     parse_hex_or_ucn:
                 p++;
                 n = 0;
@@ -2148,19 +2146,24 @@ static void parse_escape_string(CString *outstr, const uint8_t *buf, int is_long
                         c = c - 'A' + 10;
                     else if (isnum(c))
                         c = c - '0';
-                    else if (i >= 0)
+                    else if (i > 0)
                         expect("more hex digits in universal-character-name");
                     else
                         goto add_hex_or_ucn;
                     n = (unsigned) n * 16 + c;
                     p++;
                 } while (--i);
-		if (is_long) {
+                if (ucn)
+                    check_ucn_char(n);
+                if (is_long) {
     add_hex_or_ucn:
                     c = n;
-		    goto add_char_nonext;
-		}
-                cstr_u8cat(outstr, n);
+                    goto add_char_nonext;
+                }
+                if (ucn)
+                    cstr_u8cat(outstr, n); /* UTF-8 */
+                else
+                    cstr_ccat(outstr, n);  /* \x: a single byte */
                 continue;
             case 'a':
                 c = '\a';
@@ -2685,7 +2688,17 @@ static void next_nomacro(void)
         goto redo_no_start;
     case '\\':
         /* first look if it is in fact an end of buffer */
-        c = handle_stray(&p);
+        {
+            uint8_t *bs = p;
+            c = handle_stray(&p);
+            if ((c == 'u' || c == 'U') && p == bs + 1) {
+                /* universal character name starting an identifier */
+                unsigned int n = ucn_parse(&p, 1, 1);
+                cstr_reset(&tokcstr);
+                cstr_u8cat(&tokcstr, n);
+                goto ident_slow_scan;
+            }
+        }
         if (c == '\\')
             goto parse_simple;
         if (c == CH_EOF) {
@@ -2814,15 +2827,42 @@ maybe_newline:
             /* slower case */
             cstr_reset(&tokcstr);
             cstr_cat(&tokcstr, (char *) p1, len);
-            p--;
-            PEEKC(c, p);
-            while (isidnum_table[c - CH_EOF] & (IS_ID|IS_NUM))
-            {
-                cstr_ccat(&tokcstr, c);
-                PEEKC(c, p);
-            }
-            ts = tok_alloc(tokcstr.data, tokcstr.size);
+            goto ident_slow_scan;
         }
+        tok = ts->tok;
+        break;
+
+    ident_slow_scan:
+        /* p points at a '\\': either a UCN continuing the identifier or
+           a stray backslash terminating it.  */
+        for (;;) {
+            c = *p;
+            if (c == '\\') {
+                uint8_t *q = p;
+                int c2 = handle_stray(&q);
+                if ((c2 == 'u' || c2 == 'U') && q == p + 1) {
+                    unsigned int n = ucn_parse(&q, 1, 0);
+                    p = q;
+                    cstr_u8cat(&tokcstr, n);
+                    continue;
+                }
+                if (q != p + 1) {
+                    /* backslash-newline splice inside the identifier */
+                    p = q;
+                    if (!(isidnum_table[c2 - CH_EOF] & (IS_ID|IS_NUM)))
+                        break;
+                    cstr_ccat(&tokcstr, c2);
+                    p++;
+                    continue;
+                }
+                break;
+            }
+            if (!(isidnum_table[c - CH_EOF] & (IS_ID|IS_NUM)))
+                break;
+            cstr_ccat(&tokcstr, c);
+            p++;
+        }
+        ts = tok_alloc(tokcstr.data, tokcstr.size);
         tok = ts->tok;
         break;
     case 'L':
