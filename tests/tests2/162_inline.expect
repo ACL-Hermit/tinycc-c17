@@ -1,1 +1,14 @@
-162+_inline.c:21: error: incompatible types for redefinition of 'ext_def_fn'
+inline address mismatch
+initializer address mismatch
+1 ei_unref
+1 ei_decl
+1 ei_proto
+1 ext_def_fn
+1 main
+0 inl_unref
+0 inl_redecl
+1 inl_block_ext
+0 si_fn
+0 si_dup
+1 gi_fn
+inline semantics: FAILED
