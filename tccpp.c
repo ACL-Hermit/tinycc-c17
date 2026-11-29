@@ -386,8 +386,25 @@ static void check_ucn_char(unsigned int n)
         tcc_error("0x%x is not a valid universal character", n);
 }
 
+/* C17 Annex D.1: characters allowed in identifiers.  Note that the
+   private use planes (0xF0000-0x10FFFF) are not part of it.  */
+static const unsigned int ucn_d1[][2] = {
+    {0x00A8,0x00A8},{0x00AA,0x00AA},{0x00AD,0x00AD},{0x00AF,0x00AF},
+    {0x00B2,0x00B5},{0x00B7,0x00BA},{0x00BC,0x00BE},{0x00C0,0x00D6},
+    {0x00D8,0x00F6},{0x00F8,0x00FF},{0x0100,0x167F},{0x1681,0x180D},
+    {0x180F,0x1FFF},{0x200B,0x200D},{0x202A,0x202E},{0x203F,0x2040},
+    {0x2054,0x2054},{0x2060,0x206F},{0x2070,0x218F},{0x2460,0x24FF},
+    {0x2776,0x2793},{0x2C00,0x2DFF},{0x2E80,0x2FFF},{0x3004,0x3007},
+    {0x3008,0x3020},{0x302A,0x302F},{0x3031,0xD7FF},{0xF900,0xFD3D},
+    {0xFD40,0xFDCF},{0xFDF0,0xFE44},{0xFE47,0xFFFD},{0x10000,0x1FFFD},
+    {0x20000,0x2FFFD},{0x30000,0x3FFFD},{0x40000,0x4FFFD},{0x50000,0x5FFFD},
+    {0x60000,0x6FFFD},{0x70000,0x7FFFD},{0x80000,0x8FFFD},{0x90000,0x9FFFD},
+    {0xA0000,0xAFFFD},{0xB0000,0xBFFFD},{0xC0000,0xCFFFD},{0xD0000,0xDFFFD},
+    {0xE0000,0xEFFFD}
+};
+
 /* C17 Annex D.2: combining characters, not allowed to start an
-   identifier (subset covering the combining blocks in use) */
+   identifier */
 static const unsigned int ucn_d2[][2] = {
     {0x0300,0x036F},{0x0483,0x0489},{0x0591,0x05BD},{0x05BF,0x05BF},
     {0x05C1,0x05C2},{0x05C4,0x05C5},{0x05C7,0x05C7},{0x0610,0x061A},
@@ -409,8 +426,15 @@ static void check_ucn_ident(unsigned int n, int initial)
     /* C17 6.4.2.1p1: below 00A0 only $, @ and ` are spellable */
     if (n < 0xA0 && n != 0x24 && n != 0x40 && n != 0x60)
         tcc_error("0x%x is not a valid universal character in an identifier", n);
+    /* C17 6.4.2.1p1: the character must be one of Annex D.1 ... */
+    for (i = 0; i < (int)(sizeof ucn_d1 / sizeof ucn_d1[0]); i++)
+        if (n >= ucn_d1[i][0] && n <= ucn_d1[i][1])
+            break;
+    if (i == (int)(sizeof ucn_d1 / sizeof ucn_d1[0]))
+        tcc_error("0x%x is not a valid universal character in an identifier", n);
     if (!initial)
         return;
+    /* ... and, as the first character, not one of Annex D.2 */
     if (n >= '0' && n <= '9')
         tcc_error("universal character 0x%x is not valid at the start of an identifier", n);
     for (i = 0; i < (int)(sizeof ucn_d2 / sizeof ucn_d2[0]); i++)
