@@ -87,9 +87,19 @@ typedef struct {
 #define ATOMIC_WCHAR_T_LOCK_FREE 2
 #define ATOMIC_SHORT_LOCK_FREE 2
 #define ATOMIC_INT_LOCK_FREE 2
-#define ATOMIC_LONG_LOCK_FREE 2
-#define ATOMIC_LLONG_LOCK_FREE 2
-#define ATOMIC_POINTER_LOCK_FREE 2
+/* On 32-bit targets a 64-bit atomic is not lock-free, which must agree
+   with __atomic_is_lock_free() in lib/stdatomic.c and lib/atomic.S.  */
+#if defined __x86_64__ || defined __aarch64__ || defined __riscv64 || \
+    defined __riscv64__ || defined __riscv_xlen && __riscv_xlen == 64
+# define __TCC_ATOMIC_64BIT_LOCK_FREE 2
+#else
+# define __TCC_ATOMIC_64BIT_LOCK_FREE 0
+#endif
+#define ATOMIC_LONG_LOCK_FREE \
+    (sizeof (long) == 8 ? __TCC_ATOMIC_64BIT_LOCK_FREE : 2)
+#define ATOMIC_LLONG_LOCK_FREE __TCC_ATOMIC_64BIT_LOCK_FREE
+#define ATOMIC_POINTER_LOCK_FREE \
+    (sizeof (void *) == 8 ? __TCC_ATOMIC_64BIT_LOCK_FREE : 2)
 
 /* C17 7.17.2.1: deprecated in C17, removed in C23 */
 #define ATOMIC_VAR_INIT(value) (value)

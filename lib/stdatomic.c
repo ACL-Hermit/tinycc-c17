@@ -19,11 +19,13 @@ typedef __SIZE_TYPE__ size_t;
     TYPE __atomic_##NAME##_##MODE(volatile void *atom, TYPE value, int memorder) \
     { \
         TYPE xchg, cmp; \
-        __atomic_load((TYPE *)atom, (TYPE *)&cmp, __ATOMIC_RELAXED); \
+        (void)memorder; /* always use seq_cst below: conservatively correct */ \
+        __atomic_load((volatile TYPE *)atom, &cmp, __ATOMIC_RELAXED); \
         do { \
             xchg = (OP); \
-        } while (!__atomic_compare_exchange((TYPE *)atom, &cmp, &xchg, true, \
-                                            __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)); \
+        } while (!__atomic_compare_exchange((volatile TYPE *)atom, &cmp, &xchg, \
+                                            true, __ATOMIC_SEQ_CST, \
+                                            __ATOMIC_SEQ_CST)); \
         return RET; \
     }
 
