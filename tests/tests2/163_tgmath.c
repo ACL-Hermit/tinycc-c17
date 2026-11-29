@@ -580,6 +580,112 @@ int main(void)
               RT(sqrt(cvl)) == 3);
     }
 
+    /* --- C17 7.25p3: every integer operand (char, long long, _Bool,
+       enum, signed/unsigned variants) maps to double, and the mapped
+       types then undergo the usual arithmetic conversions.  The
+       controlling expression of the macro is `(x)` itself, so the
+       scoping/qualification rules of 6.5.1.1p2 apply unchanged. --- */
+    {
+        char c = 3;
+        signed char sc = 3;
+        unsigned char uc = 3;
+        long long ll = 4;
+        unsigned long long ull = 5;
+        enum { EA = 2, EB = 3 } e = EA;
+        const _Bool cb = 1;
+        const short cs = 2;
+        const long long cll = 3;
+
+        check("sqrt(char) -> double", RT(sqrt(c)) == 2);
+        check("sqrt(signed char) -> double", RT(sqrt(sc)) == 2);
+        check("sqrt(unsigned char) -> double", RT(sqrt(uc)) == 2);
+        check("sqrt(unsigned long long) -> double", RT(sqrt(ull)) == 2);
+        check("sqrt(const _Bool) -> double", RT(sqrt(cb)) == 2);
+        check("sqrt(const short) -> double", RT(sqrt(cs)) == 2);
+        check("sqrt(const long long) -> double", RT(sqrt(cll)) == 2);
+        check("pow(enum,enum) -> double", RT(pow(e, EB)) == 2);
+        check("pow(char,f) -> double", RT(pow(c, f)) == 2);
+        check("pow(f,long long) -> double", RT(pow(f, ll)) == 2);
+        check("fmax(ull,int) -> double", RT(fmax(ull, 2)) == 2);
+        check("fma(char,short,int) -> double", RT(fma(c, cs, 1)) == 2);
+        check("fma(f,f,_Bool) -> double",
+              RT(fma(f, f, (_Bool)1)) == 2);
+        check("atan2(enum,float) -> double", RT(atan2(e, f)) == 2);
+    }
+
+    /* --- remquo: first two arguments are generic, the third (int *)
+       never is, for all nine floating combinations --- */
+    {
+        int q;
+        check("remquo(f,f) -> float", RT(remquo(f, f, &q)) == 1);
+        check("remquo(f,d) -> double", RT(remquo(f, d, &q)) == 2);
+        check("remquo(f,l) -> long double", RT(remquo(f, l, &q)) == 3);
+        check("remquo(d,f) -> double", RT(remquo(d, f, &q)) == 2);
+        check("remquo(d,d) -> double", RT(remquo(d, d, &q)) == 2);
+        check("remquo(d,l) -> long double", RT(remquo(d, l, &q)) == 3);
+        check("remquo(l,f) -> long double", RT(remquo(l, f, &q)) == 3);
+        check("remquo(l,d) -> long double", RT(remquo(l, d, &q)) == 3);
+        check("remquo(l,l) -> long double", RT(remquo(l, l, &q)) == 3);
+        check("remquo(int,int) -> double", RT(remquo(i, i, &q)) == 2);
+        /* 7.0 = 4 * 2.0 - 1.0: the remainder is -1.0 and the quotient
+           is 4, so the three low-order bits of its magnitude are 100
+           (C17 7.12.10.3p2: the value is stored with the sign of x/y,
+           which is positive here).  */
+        q = 0;
+        check("remquo(7,2) quotient", remquo(7.0, 2.0, &q) == -1.0 &&
+              (q & 7) == 4);
+    }
+
+    /* --- frexp/scalbn/scalbln/ldexp: only the first argument is
+       generic, so the second one must not influence the result type
+       whatever its type is --- */
+    {
+        int e = 0;
+        long el = 0;
+
+        check("frexp(f,int*) -> float", RT(frexp(f, &e)) == 1);
+        check("frexp(d,int*) -> double", RT(frexp(d, &e)) == 2);
+        check("frexp(l,int*) -> long double", RT(frexp(l, &e)) == 3);
+        check("scalbn(f,short) -> float", RT(scalbn(f, (short)1)) == 1);
+        check("scalbln(f,long long) -> float",
+              RT(scalbln(f, (long long)1)) == 1);
+        check("ldexp(d,char) -> double", RT(ldexp(d, (char)1)) == 2);
+        check("nexttoward(f,f) -> float", RT(nexttoward(f, f)) == 1);
+        check("nexttoward(f,1.0L) -> float", RT(nexttoward(1.0f, 2.0L)) == 1);
+        (void)el;
+        (void)e;
+    }
+
+    /* --- the macros are usable in constant-free expressions of every
+       arity, including nested calls (one evaluation each) --- */
+    {
+        int n = 0;
+        double r = fmax(sin(1.0), cos(1.0)) + fma(1.0, 2.0, 3.0);
+
+        /* fmax(sin(1),cos(1)) is sin(1) ~= 0.841471 (the larger one,
+           not their sum); fma(1,2,3) is 5.0.  */
+        check("nested macro value", close_to(r, 0.841471 + 5.0));
+        (void)pow(sin((double)n++), 2.0);
+        check("nested sin side effect once", n == 1);
+        n = 0;
+        (void)nexttoward((double)n++, 2.0L);
+        check("nexttoward evaluates once", n == 1);
+        n = 0;
+        (void)scalbln((double)n++, 1L);
+        check("scalbln evaluates once", n == 1);
+        /* n++ is the second (generic) argument; remquo writes its own
+           quotient into a separate object, so n keeps the incremented
+           value.  The divisor is non-zero to stay clear of a domain
+           error.  */
+        {
+            int q = 0;
+            n = 2;
+            check("remquo second arg value",
+                  remquo(5.0, (double)n++, &q) == 1.0);
+            check("remquo second arg once", n == 3);
+        }
+    }
+
     /* --- the critical 7.25p3 case in value form: pow(2, 3.0f) must call
        the double pow(), not powf(), so the result has double precision
        beyond what float can hold --- */
