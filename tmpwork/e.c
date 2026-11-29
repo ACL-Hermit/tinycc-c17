@@ -1,3 +1,2 @@
-struct S { int n; int fam[]; };
-static struct S s = { 1, { 2, 3 } };
-int main(void){ return s.n; }
+void f(_Thread_local int x);
+int main(void){ return 0; }

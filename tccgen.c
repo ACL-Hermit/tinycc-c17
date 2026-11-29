@@ -1229,6 +1229,12 @@ static void merge_attr(AttributeDef *ad, AttributeDef *ad1)
 /* Merge some type attributes.  */
 static void patch_type(Sym *sym, CType *type)
 {
+    /* C17 6.7.1p5: if '_Thread_local' appears in the declaration of an
+       object, it shall appear in every declaration of that object.  */
+    if ((type->t ^ sym->type.t) & VT_TLS)
+        tcc_error("thread-local storage mismatch for redefinition of '%s'",
+                  get_tok_str(sym->v, NULL));
+
     if (!(type->t & VT_EXTERN) || IS_ENUM_VAL(sym->type.t)) {
         if (!(sym->type.t & VT_EXTERN))
             tcc_error("redefinition of '%s'", get_tok_str(sym->v, NULL));
@@ -5344,6 +5350,10 @@ static CType *type_decl(CType *type, AttributeDef *ad, int *v, int td)
 
     /* recursive type, remove storage bits first, apply them later again */
     storage = type->t & VT_STORAGE;
+    if ((storage & VT_TLS) && (td & TYPE_ABSTRACT))
+        tcc_error((td & TYPE_PARAM)
+                  ? "'_Thread_local' is not allowed on function parameters"
+                  : "'_Thread_local' is not allowed in a type name");
     type->t &= ~VT_STORAGE;
     post = ret = type;
 
@@ -8954,7 +8964,16 @@ static int decl(int l)
 	    ad = adbase;
             type_decl(&type, &ad, &v, l == VT_CMP ? TYPE_DIRECT | TYPE_PARAM : TYPE_DIRECT);
             /*ptype("decl", &type, v);*/
+            if ((type.t & VT_TLS) && (type.t & VT_TYPEDEF))
+                tcc_error("'_Thread_local' cannot be combined with 'typedef'");
+            if ((type.t & VT_TLS) && l != VT_CONST
+                && !(type.t & (VT_STATIC | VT_EXTERN))
+                && (type.t & VT_BTYPE) != VT_FUNC)
+                tcc_error("variable declared '_Thread_local' at block scope"
+                          " must be 'static' or 'extern'");
             if ((type.t & VT_BTYPE) == VT_FUNC) {
+                if (type.t & VT_TLS)
+                    tcc_error("'_Thread_local' is not allowed on functions");
                 if ((type.t & VT_STATIC) && (l != VT_CONST))
                     tcc_error("function without file scope cannot be static");
                 /* if old style function prototype, we accept a
@@ -9099,6 +9118,11 @@ static int decl(int l)
 
                     if (tok == '=')
                         has_init = 1;
+
+                    if (has_init && (type.t & VT_EXTERN) && l != VT_CONST)
+                        tcc_error("block scope declaration of '%s' with linkage"
+                                  " cannot have an initializer",
+                                  get_tok_str(v, NULL));
 
                     if (((type.t & VT_EXTERN) && (!has_init || l != VT_CONST))
 		        || (type.t & VT_BTYPE) == VT_FUNC
