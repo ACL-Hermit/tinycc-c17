@@ -51,6 +51,7 @@
      DEF(TOK_DOUBLE, "double")
      DEF(TOK_BOOL, "_Bool")
      DEF(TOK_COMPLEX, "_Complex")
+     DEF(TOK_IMAGINARY, "_Imaginary")
      DEF(TOK_SHORT, "short")
      DEF(TOK_LONG, "long")
      DEF(TOK_STRUCT, "struct")

@@ -4876,7 +4876,9 @@ static int parse_btype(CType *type, AttributeDef *ad, int ignore_label)
             u = VT_BOOL;
             goto basic_type;
         case TOK_COMPLEX:
-            tcc_error("_Complex is not yet supported");
+            tcc_error("_Complex is not supported (__STDC_NO_COMPLEX__)");
+        case TOK_IMAGINARY:
+            tcc_error("_Imaginary is not supported (__STDC_NO_COMPLEX__)");
         case TOK_FLOAT:
             u = VT_FLOAT;
             goto basic_type;
