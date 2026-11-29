@@ -8981,7 +8981,12 @@ static int decl(int l)
                 tcc_warning("type defaults to int");
             }
 
-            if (gnu_ext && (tok == TOK_ASM1 || tok == TOK_ASM2 || tok == TOK_ASM3)) {
+            /* asm labels: bare 'asm' is a GNU extension, but the
+               implementation-reserved __asm/__asm__ spellings stay
+               available in ISO modes (tccdefs.h and the system headers
+               use them for symbol redirection). */
+            if (tok == TOK_ASM1 ? gnu_ext
+                                : (tok == TOK_ASM2 || tok == TOK_ASM3)) {
                 ad.asm_label = asm_label_instr();
                 /* parse one last attribute list, after asm label */
                 parse_attribute(&ad);

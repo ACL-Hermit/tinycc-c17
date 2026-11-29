@@ -1,7 +1,9 @@
-/* Check that -std= selects the C standard and defines
+/* Check that -std= selects the C standard, defines
    __STDC_VERSION__ accordingly: 201710L for c17/gnu17 and its aliases
    (c18, gnu18, iso9899:2017, iso9899:2018), 201112L for c11/gnu11 and
    iso9899:2011, 199901L for the default, c99/gnu99 and iso9899:1999.
+   ISO spellings select strict mode (no GNU extensions), gnu spellings
+   keep them; the Makefile also compiles a GNU-only construct in each.
    The Makefile compiles this file once per spelling, passing the
    expected value in EXPECT and the spelling in MODE. */
 #include <stdio.h>

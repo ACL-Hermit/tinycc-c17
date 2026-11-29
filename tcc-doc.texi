@@ -474,6 +474,9 @@ c99/gnu99 and iso9899:1999.  Values are matched exactly; an unrecognised
 value is ignored, so @code{__STDC_VERSION__} keeps its default
 @code{199901L} and GNU extensions stay enabled.  Without @option{-std=},
 @code{__STDC_VERSION__} is @code{199901L}.
+ISO spellings (@code{-std=c17}, @code{-std=iso9899:2017}) select strict
+ISO mode and disable GNU extensions, while the @code{gnu} spellings
+(@code{-std=gnu17}) keep them enabled.
 
 @item -x[c|a|b|n]
 Specify content of next input file: respectively C, assembly, binary, or none.

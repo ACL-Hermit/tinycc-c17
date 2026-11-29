@@ -2002,9 +2002,12 @@ PUB_FUNC int tcc_parse_args(TCCState *s, int *pargc, char ***pargv)
             s->ms_extensions = 0;
             {
                 /* optarg still carries the '=' (TCC_OPTION_NOSEP).  Only
-                   complete, known spellings are recognised; anything else
-                   (e.g. -std=gnu89) is ignored as before, and gnu_ext is
-                   left untouched so that GNU extensions stay available. */
+                   complete, known spellings are recognised (exact strcmp,
+                   so -std=c170 is not accepted); anything else (e.g.
+                   -std=gnu89) is ignored as before, and gnu_ext is left
+                   untouched so that GNU extensions stay available.
+                   ISO spellings (c17, iso9899:2017, ...) select strict
+                   mode, gnu spellings (gnu17, ...) keep the extensions. */
                 static const struct { const char *name; int ver; } stds[] = {
                     { "=c99", 199901 },  { "=gnu99", 199901 },
                     { "=iso9899:1999", 199901 },
@@ -2019,6 +2022,7 @@ PUB_FUNC int tcc_parse_args(TCCState *s, int *pargc, char ***pargv)
                 for (i = 0; i < sizeof stds / sizeof stds[0]; ++i)
                     if (!strcmp(optarg, stds[i].name)) {
                         s->cversion = stds[i].ver;
+                        s->gnu_ext = !strncmp(optarg, "=gnu", 4);
                         break;
                     }
             }

@@ -199,6 +199,17 @@ endif
 	  esac; \
 	  $(TCC) -std=$$1 -std=$$L -DEXPECT=$${E} -DMODE="$$1+$$2" $1 \
 	    -o $*.exe && ./$*.exe || exit 1; \
+	done && \
+	for M in c11 gnu11 c17 gnu17; do \
+	  printf 'int f(int x){switch(x){case 1 ... 2: return 1;}return 0;}\n' \
+	    > gnu-$$M.c; \
+	  if $(TCC) -std=$$M -c gnu-$$M.c -o gnu-$$M.o 2>/dev/null; then \
+	    R=on; \
+	  else \
+	    R=off; \
+	  fi; \
+	  rm -f gnu-$$M.c gnu-$$M.o; \
+	  echo "$$M: GNU extensions $$R"; \
 	done; }
 
 # The default GEN-CC rule cannot compile this file: it needs -DEXPECT/-DMODE.
