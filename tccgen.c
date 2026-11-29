@@ -1235,6 +1235,12 @@ static void patch_type(Sym *sym, CType *type)
         tcc_error("thread-local storage mismatch for redefinition of '%s'",
                   get_tok_str(sym->v, NULL));
 
+    /* an object or function may not be redeclared as a typedef name
+       (C11 6.7p3), nor the other way round */
+    if ((type->t ^ sym->type.t) & VT_TYPEDEF)
+        tcc_error("redefinition of '%s' as different kind of symbol",
+                  get_tok_str(sym->v, NULL));
+
     if (!(type->t & VT_EXTERN) || IS_ENUM_VAL(sym->type.t)) {
         if (!(sym->type.t & VT_EXTERN))
             tcc_error("redefinition of '%s'", get_tok_str(sym->v, NULL));
@@ -3686,14 +3692,20 @@ static int is_compatible_unqualified_types(CType *type1, CType *type2)
 static int same_typedef_type(CType *type1, CType *type2)
 {
     for (;;) {
-        if ((type1->t ^ type2->t) & (VT_ARRAY_MASK | VT_VLA))
+        int t1 = type1->t, t2 = type2->t;
+        if ((t1 ^ t2) & VT_ARRAY_MASK)
             return 0;
-        if (!(type1->t & VT_ARRAY_MASK))
+        if ((t1 | t2) & VT_VLA)
+            /* a variably modified type may not be redefined at all */
+            return 0;
+        if (t1 & VT_ARRAY_MASK) {
+            if (type1->ref->c != type2->ref->c)
+                return 0;
+        } else if ((t1 & VT_BTYPE) != VT_PTR || (t2 & VT_BTYPE) != VT_PTR) {
             break;
-        if (type1->t & VT_VLA)
-            return 0;
-        if (type1->ref->c != type2->ref->c)
-            return 0;
+        }
+        /* look through arrays and pointers: the pointed-to type must
+           match too (and may not be variably modified) */
         type1 = pointed_type(type1);
         type2 = pointed_type(type2);
     }
