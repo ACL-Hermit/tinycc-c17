@@ -30,10 +30,18 @@
 #define UCHAR_MAX 255
 #endif
 #ifndef CHAR_MIN
+#ifdef __CHAR_UNSIGNED__
+#define CHAR_MIN 0
+#else
 #define CHAR_MIN SCHAR_MIN
 #endif
+#endif
 #ifndef CHAR_MAX
+#ifdef __CHAR_UNSIGNED__
+#define CHAR_MAX UCHAR_MAX
+#else
 #define CHAR_MAX SCHAR_MAX
+#endif
 #endif
 #ifndef MB_LEN_MAX
 #define MB_LEN_MAX 16
@@ -65,25 +73,29 @@
 #ifndef ULLONG_MAX
 #define ULLONG_MAX 18446744073709551615ULL
 #endif
+/* C17 5.2.4.2.1p1: each macro has the type of the corresponding object
+   after the integer promotions, i.e. LONG_* are long and ULONG_MAX is
+   unsigned long, whatever the width of long is.  The values must not be
+   spelled as int, long long or unsigned long long constants. */
 #ifndef LONG_MIN
 #if defined __LP64__ || defined _WIN64
-#define LONG_MIN LLONG_MIN
+#define LONG_MIN (-9223372036854775807L - 1)
 #else
-#define LONG_MIN INT_MIN
+#define LONG_MIN (-9223372036854775807L - 1)
 #endif
 #endif
 #ifndef LONG_MAX
 #if defined __LP64__ || defined _WIN64
-#define LONG_MAX LLONG_MAX
+#define LONG_MAX 9223372036854775807L
 #else
-#define LONG_MAX INT_MAX
+#define LONG_MAX 9223372036854775807L
 #endif
 #endif
 #ifndef ULONG_MAX
 #if defined __LP64__ || defined _WIN64
-#define ULONG_MAX ULLONG_MAX
+#define ULONG_MAX 18446744073709551615UL
 #else
-#define ULONG_MAX UINT_MAX
+#define ULONG_MAX 18446744073709551615UL
 #endif
 #endif
 
