@@ -242,9 +242,16 @@ endif
 167_float_limits.test: GEN = $(GEN-TCC)
 167_float_limits.test: T1 = { \
 	$(TCC) $(FLAGS) $1 -o $*.exe && ./$*.exe && \
+	echo "--- unsigned char ---" && \
+	$(TCC) $(FLAGS) -funsigned-char -DEXPECT_UNSIGNED_CHAR $1 \
+	  -o $*.exe && ./$*.exe && \
 	echo "--- freestanding fallback (no C library) ---" && \
 	$(TCC) -std=c17 -nostdinc -I$(TOP)/include -DFALLBACK_ONLY -c $1 \
-	  -o $*.o && echo "fallback limits.h/float.h OK"; \
+	  -o $*.o && echo "fallback limits.h/float.h OK" && \
+	echo "--- freestanding, unsigned char ---" && \
+	$(TCC) -std=c17 -nostdinc -I$(TOP)/include -DFALLBACK_ONLY \
+	  -funsigned-char -DEXPECT_UNSIGNED_CHAR -c $1 -o $*.o \
+	  && echo "fallback limits.h/float.h OK (-funsigned-char)"; \
 	rm -f $*.exe $*.o; }
 
 # Check ELF linker symbols

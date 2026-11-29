@@ -37,7 +37,13 @@
 _Static_assert(CHAR_BIT == 8, "CHAR_BIT");
 _Static_assert(SCHAR_MIN == -128 && SCHAR_MAX == 127, "schar");
 _Static_assert(UCHAR_MAX == 255, "uchar");
+/* CHAR_* follow the signedness of char; -funsigned-char defines
+   __CHAR_UNSIGNED__ and must flip the fallback macros.  */
+#ifdef EXPECT_UNSIGNED_CHAR
+_Static_assert(CHAR_MIN == 0 && CHAR_MAX == 255, "char is unsigned");
+#else
 _Static_assert(CHAR_MIN == -128 && CHAR_MAX == 127, "char is signed");
+#endif
 _Static_assert(MB_LEN_MAX >= 1, "MB_LEN_MAX");
 _Static_assert(SHRT_MIN == -32768 && SHRT_MAX == 32767, "short");
 _Static_assert(USHRT_MAX == 65535, "ushort");
@@ -63,8 +69,6 @@ _Static_assert(_Generic(SCHAR_MAX, int: 1, default: 0), "SCHAR_MAX is int");
 _Static_assert(_Generic(UCHAR_MAX, int: 1, default: 0), "UCHAR_MAX is int");
 _Static_assert(_Generic(SHRT_MAX, int: 1, default: 0), "SHRT_MAX is int");
 _Static_assert(_Generic(USHRT_MAX, int: 1, default: 0), "USHRT_MAX is int");
-_Static_assert(_Generic(USHRT_MAX, int: 1, default: 0), "USHRT_MAX is int");
-_Static_assert(_Generic(SHRT_MAX, int: 1, default: 0), "SHRT_MAX is int");
 _Static_assert(_Generic(INT_MAX, int: 1, default: 0), "INT_MAX is int");
 _Static_assert(_Generic(UINT_MAX, unsigned int: 1, default: 0), "UINT_MAX");
 _Static_assert(_Generic(LONG_MAX, long: 1, default: 0), "LONG_MAX is long");
@@ -145,6 +149,41 @@ int main(void) { return 0; }
 #endif
 #if LLONG_MIN != -LLONG_MAX - 1
 #error "LLONG_MIN is not -LLONG_MAX-1"
+#endif
+/* CHAR_MIN/CHAR_MAX follow the signedness of char, which is selectable
+   at compile time (-funsigned-char defines __CHAR_UNSIGNED__).  */
+#ifdef EXPECT_UNSIGNED_CHAR
+# if CHAR_MIN != 0 || CHAR_MAX != UCHAR_MAX
+# error "CHAR_* must be unsigned in -funsigned-char mode"
+# endif
+#else
+# if CHAR_MIN != SCHAR_MIN || CHAR_MAX != SCHAR_MAX
+# error "CHAR_* must be signed by default"
+# endif
+#endif
+#if LONG_MIN != -LONG_MAX - 1
+#error "LONG_MIN is not -LONG_MAX-1"
+#endif
+#if LONG_MAX < INT_MAX
+#error "LONG_MAX must be at least INT_MAX"
+#endif
+#if ULONG_MAX / 2 != LONG_MAX
+#error "ULONG_MAX is not 2*LONG_MAX+1"
+#endif
+#if ULLONG_MAX != 2ULL * LLONG_MAX + 1ULL
+#error "ULLONG_MAX is not 2*LLONG_MAX+1"
+#endif
+#if MB_LEN_MAX < 1
+#error "MB_LEN_MAX"
+#endif
+#if CHAR_BIT != 8
+#error "CHAR_BIT"
+#endif
+#if SHRT_MIN != -SHRT_MAX - 1 || USHRT_MAX != 2U * SHRT_MAX + 1U
+#error "short range"
+#endif
+#if UCHAR_MAX != 2U * SCHAR_MAX + 1U
+#error "char range"
 #endif
 
 _Static_assert(CHAR_BIT == 8, "CHAR_BIT");
@@ -238,6 +277,42 @@ _Static_assert(_Generic(LDBL_MAX, long double: 1, default: 0), "LDBL_MAX");
 _Static_assert(_Generic(LDBL_TRUE_MIN, long double: 1, default: 0),
                "LDBL_TRUE_MIN");
 
+/* The remaining float constants: FLT_MIN/DBL_MIN/... are float or double,
+   the integer-valued macros are plain int (5.2.4.2.2p5-p9).  */
+_Static_assert(_Generic(FLT_MIN, float: 1, default: 0), "FLT_MIN is float");
+_Static_assert(_Generic(DBL_MIN, double: 1, default: 0), "DBL_MIN is double");
+_Static_assert(_Generic(DBL_EPSILON, double: 1, default: 0), "DBL_EPSILON");
+_Static_assert(_Generic(LDBL_MIN, long double: 1, default: 0), "LDBL_MIN");
+_Static_assert(_Generic(LDBL_EPSILON, long double: 1, default: 0),
+               "LDBL_EPSILON");
+_Static_assert(_Generic(FLT_RADIX, int: 1, default: 0), "FLT_RADIX is int");
+_Static_assert(_Generic(FLT_ROUNDS, int: 1, default: 0), "FLT_ROUNDS is int");
+_Static_assert(_Generic(FLT_EVAL_METHOD, int: 1, default: 0),
+               "FLT_EVAL_METHOD is int");
+_Static_assert(_Generic(FLT_DECIMAL_DIG, int: 1, default: 0),
+               "FLT_DECIMAL_DIG is int");
+_Static_assert(_Generic(DBL_DECIMAL_DIG, int: 1, default: 0),
+               "DBL_DECIMAL_DIG is int");
+_Static_assert(_Generic(LDBL_DECIMAL_DIG, int: 1, default: 0),
+               "LDBL_DECIMAL_DIG is int");
+_Static_assert(_Generic(DECIMAL_DIG, int: 1, default: 0),
+               "DECIMAL_DIG is int");
+_Static_assert(_Generic(FLT_HAS_SUBNORM, int: 1, default: 0),
+               "FLT_HAS_SUBNORM is int");
+_Static_assert(_Generic(DBL_HAS_SUBNORM, int: 1, default: 0),
+               "DBL_HAS_SUBNORM is int");
+_Static_assert(_Generic(LDBL_HAS_SUBNORM, int: 1, default: 0),
+               "LDBL_HAS_SUBNORM is int");
+
+/* The long double constants describe the representation that this target
+   actually has: 8-byte long double is binary64, 16-byte x87 is the 64-bit
+   mantissa format and 16-byte AArch64/RISC-V is binary128.  */
+_Static_assert(sizeof(long double) != 8
+               || (LDBL_MANT_DIG == 53 && LDBL_DIG == 15
+                   && LDBL_DECIMAL_DIG == 17), "8-byte long double");
+_Static_assert(LDBL_DECIMAL_DIG == 17 || LDBL_DECIMAL_DIG == 21
+               || LDBL_DECIMAL_DIG == 36, "LDBL_DECIMAL_DIG value");
+
 /* ---- Run-time checks.  */
 static int failures;
 
@@ -282,6 +357,33 @@ int main(void)
     /* The subnormal-representation macros agree with the constants: if
        subnormals exist, TRUE_MIN is smaller than MIN by more than one
        epsilon step of the smallest exponent.  */
+    /* Dividing the smallest subnormal by two underflows to zero; the
+       volatile objects force the store (and hence the rounding).  */
+    {
+        volatile float zf = 0.0f, hf = FLT_TRUE_MIN / 2.0f;
+        volatile double zd = 0.0, hd = DBL_TRUE_MIN / 2.0;
+        volatile long double zl = 0.0L, hl = LDBL_TRUE_MIN / 2.0L;
+        check("FLT_TRUE_MIN / 2 == 0", hf == zf);
+        check("DBL_TRUE_MIN / 2 == 0", hd == zd);
+        check("LDBL_TRUE_MIN / 2 == 0", hl == zl);
+    }
+    check("FLT_TRUE_MIN is the smallest subnormal",
+          FLT_TRUE_MIN * 2 > FLT_TRUE_MIN && FLT_TRUE_MIN == FLT_MIN / 0x1p23f);
+    check("LDBL_MANT_DIG matches sizeof(long double)",
+          sizeof(long double) != 8 || LDBL_MANT_DIG == 53);
+    check("LDBL_MANT_DIG is a known format",
+          LDBL_MANT_DIG == 53 || LDBL_MANT_DIG == 64 || LDBL_MANT_DIG == 113);
+    check("LDBL_DECIMAL_DIG matches the format",
+          (LDBL_MANT_DIG == 53 && LDBL_DECIMAL_DIG == 17)
+          || (LDBL_MANT_DIG == 64 && LDBL_DECIMAL_DIG == 21)
+          || (LDBL_MANT_DIG == 113 && LDBL_DECIMAL_DIG == 36));
+    check("char range follows signedness",
+          CHAR_MIN == (CHAR_MAX == 255 ? 0 : -128));
+    if (sizeof(long double) == 8)
+        check("long double is limited like double",
+              LDBL_MAX == (long double)DBL_MAX
+              && LDBL_EPSILON == (long double)DBL_EPSILON);
+
     check("FLT_TRUE_MIN twice is larger",
           FLT_TRUE_MIN * 2 > FLT_TRUE_MIN);
     check("DBL_TRUE_MIN twice is larger",
@@ -343,8 +445,10 @@ int main(void)
     if (failures)
         return 1;
 
-    printf("float/limits OK (__STDC_VERSION__ %ldL, LDBL_MANT_DIG %d)\n",
-           (long)__STDC_VERSION__, LDBL_MANT_DIG);
+    /* No target-varying numbers here: .expect is compared verbatim on every
+       architecture, where LDBL_MANT_DIG is 53, 64 or 113.  */
+    printf("float/limits OK (__STDC_VERSION__ %ldL)\n",
+           (long)__STDC_VERSION__);
     return 0;
 }
 

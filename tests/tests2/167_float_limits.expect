@@ -1,3 +1,7 @@
-float/limits OK (__STDC_VERSION__ 201710L, LDBL_MANT_DIG 64)
+float/limits OK (__STDC_VERSION__ 201710L)
+--- unsigned char ---
+float/limits OK (__STDC_VERSION__ 201710L)
 --- freestanding fallback (no C library) ---
 fallback limits.h/float.h OK
+--- freestanding, unsigned char ---
+fallback limits.h/float.h OK (-funsigned-char)
