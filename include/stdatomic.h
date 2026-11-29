@@ -78,7 +78,24 @@ typedef struct {
 } atomic_flag;
 
 #define ATOMIC_FLAG_INIT {0}
+
+/* C17 7.17.1: lock-free property of the atomic types */
+#define ATOMIC_BOOL_LOCK_FREE 2
+#define ATOMIC_CHAR_LOCK_FREE 2
+#define ATOMIC_CHAR16_T_LOCK_FREE 2
+#define ATOMIC_CHAR32_T_LOCK_FREE 2
+#define ATOMIC_WCHAR_T_LOCK_FREE 2
+#define ATOMIC_SHORT_LOCK_FREE 2
+#define ATOMIC_INT_LOCK_FREE 2
+#define ATOMIC_LONG_LOCK_FREE 2
+#define ATOMIC_LLONG_LOCK_FREE 2
+#define ATOMIC_POINTER_LOCK_FREE 2
+
+/* C17 7.17.2.1: deprecated in C17, removed in C23 */
 #define ATOMIC_VAR_INIT(value) (value)
+
+/* C17 7.17.3.1 */
+#define kill_dependency(y) (y)
 
 /* Generic routines */
 #define atomic_init(object, desired)                                      \
@@ -161,11 +178,13 @@ extern void atomic_thread_fence (memory_order);
 #define __atomic_thread_fence(order) atomic_thread_fence (order)
 extern void atomic_signal_fence (memory_order);
 #define __atomic_signal_fence(order) atomic_signal_fence(order)
-extern bool __atomic_is_lock_free(size_t size, void *ptr);
+extern bool __atomic_is_lock_free(size_t size, const volatile void *ptr);
 #define atomic_is_lock_free(OBJ) __atomic_is_lock_free (sizeof (*(OBJ)), (OBJ))
 
-extern bool atomic_flag_test_and_set(void *object);
-extern bool atomic_flag_test_and_set_explicit(void *object, memory_order order);
-extern void atomic_flag_clear(void *object);
-extern void atomic_flag_clear_explicit(void *object, memory_order order);
+extern bool atomic_flag_test_and_set(volatile atomic_flag *object);
+extern bool atomic_flag_test_and_set_explicit(volatile atomic_flag *object,
+                                              memory_order order);
+extern void atomic_flag_clear(volatile atomic_flag *object);
+extern void atomic_flag_clear_explicit(volatile atomic_flag *object,
+                                       memory_order order);
 #endif /* _STDATOMIC_H */

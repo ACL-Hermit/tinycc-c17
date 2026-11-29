@@ -81,7 +81,7 @@ ATOMIC_GEN(uint64_t, 8)
 #define ATOMIC(x)      __tcc_atomic_##x
 #endif
 
-bool ATOMIC(is_lock_free) (unsigned long size, const volatile void *ptr)
+bool ATOMIC(is_lock_free) (size_t size, const volatile void *ptr)
 {
     bool ret;
 
@@ -100,5 +100,5 @@ bool ATOMIC(is_lock_free) (unsigned long size, const volatile void *ptr)
 }
 
 #ifndef __TINYC__
-bool __atomic_is_lock_free(unsigned long size, const volatile void *ptr) __attribute__((alias("__tcc_atomic_is_lock_free")));
+bool __atomic_is_lock_free(size_t size, const volatile void *ptr) __attribute__((alias("__tcc_atomic_is_lock_free")));
 #endif
