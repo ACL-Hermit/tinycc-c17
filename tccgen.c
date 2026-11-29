@@ -4193,6 +4193,7 @@ redo:
             goto skip_param;
         case TOK_NORETURN1:
         case TOK_NORETURN2:
+        case TOK_NORETURN3: /* via <stdnoreturn.h>: attribute((_Noreturn)) */
             ad->f.func_noreturn = 1;
             break;
         case TOK_CDECL1:
