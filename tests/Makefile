@@ -69,6 +69,13 @@ ifneq (,$(filter FreeBSD NetBSD,$(TARGETOS)))
   TESTS += test1
 endif
 
+# C17 conformance tests (see the c17-* commits).  All of them live in
+# tests2; keep this list in sync with the tests added there.
+C17_TESTS = \
+ 159_std_c17 \
+ 161_compound_literal \
+ 162_inline
+
 RUN_TCC = -run $(TOPSRC)/tcc.c $(TCCFLAGS)
 DISAS = objdump -d
 ifdef CONFIG_OSX
