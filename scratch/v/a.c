@@ -1,0 +1,20 @@
+#define EMPTY()
+#define S(...) #__VA_ARGS__
+#define X(a, ...) a, ## __VA_ARGS__
+#define Y(...) f(__VA_ARGS__)
+#define P(a,b) a##b
+#define Q(...) f(0, ##__VA_ARGS__)
+S()
+S(x)
+S(x,y)
+S( )
+S("a\nb")
+S('a')
+S(a "x")
+X(1)
+X(1,2)
+X()
+Y()
+Y(1)
+Q()
+Q(1)
