@@ -74,7 +74,10 @@ endif
 C17_TESTS = \
  159_std_c17 \
  161_compound_literal \
- 162_inline
+ 162_inline \
+ 163_tgmath
+
+C17_TESTS_D = $(addsuffix .test,$(C17_TESTS))
 
 RUN_TCC = -run $(TOPSRC)/tcc.c $(TCCFLAGS)
 DISAS = objdump -d
@@ -92,6 +95,16 @@ all test :
 	@echo ------- ALL TESTS PASSED --------
 
 _all : $(TESTS)
+
+# Run the C17 conformance tests only (see C17_TESTS above).  Every test is
+# executed by tests2, which compares against the .expect file, so any single
+# failure makes this target fail as well.
+test-c17:
+	@echo ------------ test-c17 ------------
+	@test -f $(TCC_LOCAL) || \
+	  { echo "error: $(TCC_LOCAL) is not built, run 'make' first"; exit 1; }
+	@$(MAKE) --no-print-directory -C tests2 $(C17_TESTS_D)
+	@echo ------- ALL C17 TESTS PASSED -------
 
 hello-exe: ../examples/ex1.c
 	@echo ------------ $@ ------------
