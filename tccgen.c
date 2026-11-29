@@ -2914,6 +2914,42 @@ static int compare_types(CType *type1, CType *type2, int unqualified)
     }
 }
 
+/* Check that TYPE is a valid type-name for a _Generic association
+   (C17 6.5.1.1p2): a complete object type that is not a function type
+   and not a variably modified type. */
+static void generic_assoc_check(CType *type)
+{
+    CType *t = type;
+
+    if (IS_ENUM(t->t))
+        t = &t->ref->type;
+    if (t->t & VT_VLA)
+        tcc_error("_Generic association has variably modified type");
+    switch (t->t & VT_BTYPE) {
+    case VT_FUNC:
+        tcc_error("_Generic association has function type");
+        break;
+    case VT_VOID:
+        tcc_error("_Generic association has incomplete type");
+        break;
+    case VT_STRUCT:
+        if (!t->ref)
+            tcc_error("_Generic association has incomplete type");
+        break;
+    default:
+        /* incomplete array: int[] */
+        if ((t->t & VT_ARRAY) && (!t->ref || t->ref->c < 0))
+            tcc_error("_Generic association has incomplete type");
+        break;
+    }
+    /* look through pointers/arrays for variably modified element types */
+    while (t->ref && ((t->t & VT_ARRAY_MASK) || (t->t & VT_BTYPE) == VT_PTR)) {
+        t = pointed_type(t);
+        if (t->t & VT_VLA)
+            tcc_error("_Generic association has variably modified type");
+    }
+}
+
 /* A known constant bound takes precedence over a VLA bound, and both
    take precedence over an unknown bound. */
 static int array_bound_rank(CType *type)
