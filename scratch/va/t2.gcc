@@ -1,0 +1,26 @@
+scratch/va/t2.c:18:3: error: pasting "1" and "," does not give a valid preprocessing token
+   18 | R(1)
+      |   ^
+scratch/va/t2.c:13:17: note: in definition of macro ‘R’
+   13 | #define R(...) [__VA_ARGS__##,]
+      |                 ^~~~~~~~~~~
+""
+"1"
+"1,2,3"
+"a , b"
+"a b"
+"\"str\\n\" 'c'"
+""
+"x" ":" ""
+"x" ":" "y,z"
+[]
+[,1]
+[,]
+[1,]
+[1]
+[1 ,2]
+1*2
+12
+X2
+2 +1
+1 REC
