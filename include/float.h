@@ -1,6 +1,7 @@
 #ifndef _FLOAT_H_
 #define _FLOAT_H_
 
+/* ISO C17 5.2.4.2.2 characteristics of floating types */
 #define FLT_RADIX 2
 
 /* IEEE float */
@@ -14,6 +15,11 @@
 #define FLT_MAX_EXP 128
 #define FLT_MAX 3.40282347e+38F
 #define FLT_MAX_10_EXP 38
+/* C11/C17 5.2.4.2.2: decimal digits needed for a round trip, smallest
+   normalized-free value and whether subnormals are supported.  */
+#define FLT_DECIMAL_DIG 9
+#define FLT_TRUE_MIN 1.40129846e-45F
+#define FLT_HAS_SUBNORM 1
 
 /* IEEE double */
 #define DBL_MANT_DIG 53
@@ -25,6 +31,9 @@
 #define DBL_MAX_EXP 1024
 #define DBL_MAX 1.7976931348623157e+308
 #define DBL_MAX_10_EXP 308
+#define DBL_DECIMAL_DIG 17
+#define DBL_TRUE_MIN 4.9406564584124654e-324
+#define DBL_HAS_SUBNORM 1
 
 /* horrible intel long double */
 #if defined __i386__ || defined __x86_64__
@@ -38,6 +47,9 @@
 #define LDBL_MAX_EXP 16384
 #define LDBL_MAX 1.18973149535723176502e+4932L
 #define LDBL_MAX_10_EXP 4932
+#define LDBL_DECIMAL_DIG 21
+#define LDBL_TRUE_MIN 3.64519953188247460253e-4951L
+#define LDBL_HAS_SUBNORM 1
 #define DECIMAL_DIG 21
 
 #elif defined __aarch64__ || defined __riscv
@@ -54,6 +66,9 @@
 #define LDBL_MAX_EXP 16384
 #define LDBL_MAX 1.18973149535723176508575932662800702e+4932L
 #define LDBL_MAX_10_EXP 4932
+#define LDBL_DECIMAL_DIG 36
+#define LDBL_TRUE_MIN 6.47517511943802511092443895822764655e-4966L
+#define LDBL_HAS_SUBNORM 1
 #define DECIMAL_DIG 36
 
 #else
@@ -68,8 +83,23 @@
 #define LDBL_MAX_EXP 1024
 #define LDBL_MAX 1.7976931348623157e+308L
 #define LDBL_MAX_10_EXP 308
+#define LDBL_DECIMAL_DIG 17
+#define LDBL_TRUE_MIN 4.9406564584124654e-324L
+#define LDBL_HAS_SUBNORM 1
 #define DECIMAL_DIG 17
 
+#endif
+
+/* ISO C17 5.2.4.2.2p9: floating-point expression evaluation method.
+   x86 (i386) uses the x87 FPU, so float and double expressions are
+   evaluated to the range and precision of long double; every other
+   supported target evaluates in the type of the operands.  */
+#ifndef FLT_EVAL_METHOD
+#ifdef __i386__
+#define FLT_EVAL_METHOD 2
+#else
+#define FLT_EVAL_METHOD 0
+#endif
 #endif
 
 #endif /* _FLOAT_H_ */
