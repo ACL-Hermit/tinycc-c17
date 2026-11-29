@@ -376,43 +376,6 @@ static void check_ucn(unsigned int n)
         tcc_error("0x%x is not a valid universal character", n);
 }
 
-/* parse a universal character name at '*pp' which must point to the
-   backslash of "\uXXXX" or "\UXXXXXXXX".  Return its code point and
-   set '*pp' behind the last hex digit (C17 6.4.3).  */
-static int parse_ucn(uint8_t **pp)
-{
-    uint8_t *p = *pp + 1;
-    int i, c, n = 0;
-
-    i = *p == 'u' ? 4 : 8;
-    ++p;
-    do {
-        c = *p;
-        if (c >= 'a' && c <= 'f')
-            c = c - 'a' + 10;
-        else if (c >= 'A' && c <= 'F')
-            c = c - 'A' + 10;
-        else if (c >= '0' && c <= '9')
-            c = c - '0';
-        else
-            tcc_error("incomplete universal character name");
-        n = (unsigned)n * 16 + c, ++p;
-    } while (--i);
-    *pp = p;
-    check_ucn(n);
-    return n;
-}
-
-/* append the character denoted by a UCN to an identifier.  C17 6.4.2.1
-   forbids UCNs for characters below 0xA0, except $, @ and `.  */
-static void cstr_ucncat(CString *cstr, int n)
-{
-    if (n < 0xA0 && n != '$' && n != '@' && n != '`')
-        tcc_error("universal character name 0x%x is not valid in an identifier", n);
-    ucn_to_utf8_cat: ;
-    cstr_u8cat(cstr, n);
-}
-
 /* add string of 'len', or of its len/len+1 when 'len' == -1/0 */
 ST_FUNC void cstr_cat(CString *cstr, const char *str, int len)
 {
