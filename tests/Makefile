@@ -75,9 +75,12 @@ C17_TESTS = \
  159_std_c17 \
  161_compound_literal \
  162_inline \
- 163_tgmath
+ 163_tgmath \
+ 164_complex_unsupported
 
 C17_TESTS_D = $(addsuffix .test,$(C17_TESTS))
+C17_TESTS_MISSING = $(filter-out \
+  $(notdir $(wildcard $(TOPSRC)/tests/tests2/*.c)),$(C17_TESTS))
 
 RUN_TCC = -run $(TOPSRC)/tcc.c $(TCCFLAGS)
 DISAS = objdump -d
