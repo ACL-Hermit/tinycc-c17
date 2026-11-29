@@ -73,7 +73,8 @@ static const char help[] =
     "  -bt[N]       link with backtrace (stack dump) support [show max N callers]\n"
 #endif
     "Misc. options:\n"
-    "  -std=version define __STDC_VERSION__ according to version (c11/gnu11/c17/gnu17)\n"
+    "  -std=version select C standard and __STDC_VERSION__: c11/gnu11, c17/gnu17\n"
+    "               (c18, gnu18, iso9899:2017/2018 are aliases of c17)\n"
     "  -x[c|a|b|n]  specify type of the next infile (C,ASM,BIN,NONE)\n"
     "  -Bdir        set tcc's private include/library dir\n"
     "  -M[M]D       generate make dependency file [ignore system files]\n"

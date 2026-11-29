@@ -467,8 +467,13 @@ is provided to trigger a stack trace with a message on demand.
 @table @option
 
 @item -std=version
-Define @code{__STDC_VERSION__} to @code{201112} if @option{version} is
-c11 or gnu11; @code{199901} otherwise.
+Select the C standard and define @code{__STDC_VERSION__} accordingly:
+@code{201112L} for c11/gnu11, @code{201710L} for c17/gnu17 and its
+aliases (c18, gnu18, iso9899:2017, iso9899:2018), @code{199901L} for
+c99/gnu99 and iso9899:1999.  Values are matched exactly; an unrecognised
+value is ignored, so @code{__STDC_VERSION__} keeps its default
+@code{199901L} and GNU extensions stay enabled.  Without @option{-std=},
+@code{__STDC_VERSION__} is @code{199901L}.
 
 @item -x[c|a|b|n]
 Specify content of next input file: respectively C, assembly, binary, or none.

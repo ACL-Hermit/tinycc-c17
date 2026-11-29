@@ -1,15 +1,32 @@
-/* Check that -std=c17 / -std=gnu17 select C17, i.e. define
-   __STDC_VERSION__ as 201710L, while -std=c11 / -std=gnu11 keep
-   defining 201112L.  The Makefile compiles this file once per spelling,
-   passing the expected value in EXPECT and the spelling in MODE. */
+/* Check that -std= selects the C standard and defines
+   __STDC_VERSION__ accordingly: 201710L for c17/gnu17 and its aliases
+   (c18, gnu18, iso9899:2017, iso9899:2018), 201112L for c11/gnu11 and
+   iso9899:2011, 199901L for the default, c99/gnu99 and iso9899:1999.
+   The Makefile compiles this file once per spelling, passing the
+   expected value in EXPECT and the spelling in MODE. */
 #include <stdio.h>
 
-#if !defined(EXPECT) || !defined(MODE)
-# error EXPECT and MODE must be defined by the Makefile
+#ifndef EXPECT
+# error EXPECT must be defined by the Makefile
+#endif
+#ifndef MODE
+# error MODE must be defined by the Makefile
 #endif
 
 #if __STDC_VERSION__ != EXPECT
 # error unexpected __STDC_VERSION__
+#endif
+
+/* ISO/IEC 9899:2018 6.10.8.1: __STDC_VERSION__ is a long integer
+   constant, not a plain int one.  _Generic is only usable in the C
+   translation phases, not in #if expressions. */
+typedef char stdc_version_is_long[
+    _Generic(__STDC_VERSION__, long: 1, default: -1)];
+
+/* C11 and later provide _Static_assert and anonymous struct/union
+   members. */
+#if EXPECT >= 201112L
+_Static_assert(1, "C11 and later support _Static_assert");
 #endif
 
 #define S2(x) #x

@@ -1996,10 +1996,28 @@ PUB_FUNC int tcc_parse_args(TCCState *s, int *pargc, char ***pargv)
                struct/union (i.e. have no tag).  Tagged ones are only
                accepted with -fms-extensions.  */
             s->ms_extensions = 0;
-            if (strcmp(optarg, "=c11") == 0 || strcmp(optarg, "=gnu11") == 0)
-                s->cversion = 201112;
-            else if (strcmp(optarg, "=c17") == 0 || strcmp(optarg, "=gnu17") == 0)
-                s->cversion = 201710;
+            {
+                /* optarg still carries the '=' (TCC_OPTION_NOSEP).  Only
+                   complete, known spellings are recognised; anything else
+                   (e.g. -std=gnu89) is ignored as before, and gnu_ext is
+                   left untouched so that GNU extensions stay available. */
+                static const struct { const char *name; int ver; } stds[] = {
+                    { "=c99", 199901 },  { "=gnu99", 199901 },
+                    { "=iso9899:1999", 199901 },
+                    { "=c11", 201112 },  { "=gnu11", 201112 },
+                    { "=iso9899:2011", 201112 },
+                    { "=c17", 201710 },  { "=gnu17", 201710 },
+                    { "=c18", 201710 },  { "=gnu18", 201710 },
+                    { "=iso9899:2017", 201710 },
+                    { "=iso9899:2018", 201710 },
+                };
+                unsigned i;
+                for (i = 0; i < sizeof stds / sizeof stds[0]; ++i)
+                    if (!strcmp(optarg, stds[i].name)) {
+                        s->cversion = stds[i].ver;
+                        break;
+                    }
+            }
             break;
         case TCC_OPTION_shared:
             x = TCC_OUTPUT_DLL;
