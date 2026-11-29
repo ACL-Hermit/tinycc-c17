@@ -8828,12 +8828,15 @@ static void free_inline_functions(TCCState *s)
 
 static void do_Static_assert(void)
 {
-    int c;
+    int64_t c;
     const char *msg;
 
     next();
     skip('(');
-    c = expr_const();
+    /* C11 6.7.10: the controlling expression is an integer constant
+       expression, compared with zero; its type may be wider than int
+       (e.g. 1LL << 40), so use the 64-bit constant parser. */
+    c = expr_const64();
     msg = "_Static_assert fail";
     if (tok == ',') {
         next();
