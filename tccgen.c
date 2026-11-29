@@ -6850,6 +6850,13 @@ ST_FUNC void gexpr(void)
             expr_eq();
         } while (tok == ',');
 
+        /* C17 6.6p3: the comma operator is not allowed in a constant
+           expression, except inside a subexpression that is not
+           evaluated (sizeof, _Alignof, ...).  Mark the result so that
+           expr_const64() rejects it.  */
+        if (CONST_WANTED && !NOEVAL_WANTED)
+            vtop->r |= VT_NONCONST;
+
         /* convert array & function to pointer */
         vtop->type.t &= ~VT_QUAL;
         convert_parameter_type(&vtop->type);
