@@ -1190,8 +1190,22 @@ struct filespec {
 #define TOK_PPNUM   0xcd /* preprocessor number */
 #define TOK_PPSTR   0xce /* preprocessor string */
 #define TOK_LINENUM 0xcf /* line number info */
+#define TOK_CU16CHAR 0xd0 /* u'...' constant in tokc (char16_t) */
+#define TOK_CU32CHAR 0xd1 /* U'...' constant in tokc (char32_t) */
+#define TOK_U8STR   0xd2 /* u8"..." string */
+#define TOK_USTR    0xd3 /* u"..." string (char16_t) */
+#define TOK_U32STR  0xd4 /* U"..." string (char32_t) */
 
-#define TOK_HAS_VALUE(t) (t >= TOK_CCHAR && t <= TOK_LINENUM)
+#define TOK_HAS_VALUE(t) (t >= TOK_CCHAR && t <= TOK_U32STR)
+
+/* string literal encodings, carried through the preprocessor */
+enum {
+    STR_ORD,  /* ordinary "..." */
+    STR_U8,   /* u8"..." */
+    STR_U16,  /* u"..." */
+    STR_U32,  /* U"..." */
+    STR_W     /* L"..." (wchar_t) */
+};
 
 #define TOK_EOF       (-1)  /* end of file */
 #define TOK_LINEFEED  10    /* line feed */
