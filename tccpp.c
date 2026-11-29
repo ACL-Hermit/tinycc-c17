@@ -1519,7 +1519,7 @@ ST_FUNC void pp_error(CString *cs)
 ST_FUNC void parse_define(void)
 {
     Sym *s, *first, **ps;
-    int v, t, varg, is_vaargs, t0;
+    int v, t, varg, is_vaargs, t0, has_vaargs;
     int saved_parse_flags = parse_flags;
     TokenString str;
 
@@ -1537,11 +1537,13 @@ ST_FUNC void parse_define(void)
     next_nomacro();
     parse_flags &= ~PARSE_FLAG_SPACES;
     is_vaargs = 0;
+    has_vaargs = 0;
     if (tok == '(') {
         int dotid = set_idnum('.', 0);
         next_nomacro();
         ps = &first;
         if (tok != ')') for (;;) {
+            Sym *sp;
             varg = tok;
             next_nomacro();
             is_vaargs = 0;
@@ -1555,6 +1557,17 @@ ST_FUNC void parse_define(void)
             if (varg < TOK_IDENT)
         bad_list:
                 tcc_error("bad macro parameter list");
+            /* C17 6.10.3p2: parameter names shall be distinct.  __VA_ARGS__
+               may only be used as the identifier of the '...' parameter */
+            if (varg == TOK___VA_ARGS__ && !is_vaargs)
+                tcc_error("cannot use '__VA_ARGS__' as a macro parameter"
+                    " name, use '...' instead");
+            for (sp = first; sp; sp = sp->next)
+                if (sp->v == (varg | SYM_FIELD))
+                    tcc_error("duplicate macro parameter '%s'",
+                        get_tok_str(varg, 0));
+            if (is_vaargs)
+                has_vaargs = 1;
             s = sym_push2(&define_stack, varg | SYM_FIELD, is_vaargs, 0);
             *ps = s;
             ps = &s->next;
@@ -1582,6 +1595,23 @@ ST_FUNC void parse_define(void)
         if (is_space(tok)) {
             str.need_spc |= 1;
         } else {
+            if (t0 == '#') {
+                /* C17 6.10.3.2p1: in a function-like macro the '#' must be
+                   followed by a parameter of that macro */
+                if (t & MACRO_FUNC) {
+                    Sym *sp = first;
+                    while (sp && sp->v != (tok | SYM_FIELD))
+                        sp = sp->next;
+                    if (!sp)
+                        tcc_error("'#' is not followed by a macro"
+                            " parameter");
+                }
+            } else if (tok == TOK___VA_ARGS__ && !has_vaargs) {
+                /* C17 6.10.3p5: __VA_ARGS__ shall occur only in the
+                   replacement list of a variadic macro */
+                tcc_error("'__VA_ARGS__' can only appear in the expansion"
+                    " of a variadic macro");
+            }
             if (TOK_TWOSHARPS == tok) {
                 if (0 == t0)
                     goto bad_twosharp;
