@@ -1,2 +1,2 @@
-typedef _Noreturn int T;
-int main(void){return 0;}
+void (* restrict fp)(void);
+_Static_assert(__builtin_types_compatible_p(typeof(fp), void (*)(void)), "ptr to fn");
