@@ -9120,7 +9120,7 @@ static int decl(int l)
                     /* XXX: test storage specifiers ? */
                     sym = sym_find(v);
                     if (sym && sym->sym_scope == local_scope) {
-                        if (!is_compatible_types(&sym->type, &type)
+                        if (!same_typedef_type(&sym->type, &type)
                             || !(sym->type.t & VT_TYPEDEF))
                             tcc_error("incompatible redefinition of '%s'",
                                 get_tok_str(v, NULL));
