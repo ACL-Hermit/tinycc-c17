@@ -79,7 +79,9 @@ The C11 features that C17 inherits, as they exist in this tree:
   (`c17-12`), `restrict` on pointers and array parameters (`c17-15`),
   `inline` linkage rules of 6.7.4 (`c17-19`), enum compatibility and
   trailing commas (`c17-22`), flexible array members (`c17-21`),
-  `_Bool`/bit-field layout and promotion (`c17-20`), `__func__` in
+  which are rejected as bit-fields and only recognised after at least
+  one named member (6.7.2.1p18), `_Bool`/bit-field layout and promotion
+  (`c17-20`), `__func__` in
   nested blocks and inline functions (`c17-18`), switch/`case` handling
   (`c17-23`), integer constant expressions and array/`case` bounds
   (`c17-24`), variadic macros and `__VA_ARGS__` (`c17-16`).
@@ -99,6 +101,16 @@ Bundled in `include/`: `stdalign.h`, `stdnoreturn.h`, `stdatomic.h`,
 below).  Hosted runtime headers (`<stdio.h>`, `<stdlib.h>`, `<string.h>`,
 `<threads.h>`, the `mbrtoc16`/`c16rtomb`/`mbrtoc32`/`c32rtomb` family of
 `<uchar.h>`, …) are taken from the system libc; TCC does not ship its own.
+
+`stdint.h`/`inttypes.h` are built on the compiler-provided
+`__INT8_TYPE__` … `__INTMAX_TYPE__`, `__INT_FAST{8,16,32,64}_TYPE__`,
+`__INT64_C_SUFFIX__`/`__UINT64_C_SUFFIX__` and `__PRI64_PREFIX`/
+`__PRIPTR_PREFIX` macros in `include/tccdefs.h` (`c17-27`), which are
+matched to the target ABI (`long`-based fast types on LP64 Linux,
+`int`-based elsewhere).  `include/tgmath.h` deliberately omits the
+complex-only macros of 7.25p6 (`carg`, `cimag`, `conj`, …) because there
+is no `_Complex` type to call them on (`c17-28`); everything else
+dispatches through `_Generic`.
 
 `include/tccdefs.h` defines, for `__STDC_VERSION__ >= 201112L`:
 
@@ -176,7 +188,7 @@ no `.c` file:
 - `159_std_c17` — `-std=` spellings, `__STDC_VERSION__`, strict vs. GNU
   mode, last-option-wins.
 - `161_compound_literal`, `162_inline` (two-file linkage test),
-  `163_tgmath` (needs `-lm`), `165_stdint_inttypes`,
+  `163_tgmath` (built with `-lm -std=c17`), `165_stdint_inttypes`,
   `166_stddef_stdbool` (`max_align_t` visible in C11/C17, not C99),
   `167_float_limits` (`<float.h>`/`<limits.h>`, also the freestanding
   fallback), `168_variadic_macros` (`__VA_ARGS__`, `#`/`##`,
