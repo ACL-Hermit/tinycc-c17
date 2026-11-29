@@ -746,7 +746,7 @@ struct TCCState {
     unsigned char optimize; /* only to #define __OPTIMIZE__ */
     unsigned char option_pthread; /* -pthread option */
     unsigned char enable_new_dtags; /* -Wl,--enable-new-dtags */
-    unsigned int  cversion; /* supported C ISO version, 199901 (the default), 201112, ... */
+    unsigned int  cversion; /* supported C ISO version, 199901 (the default), 201112, 201710, ... */
 
     /* C language options */
     unsigned char char_is_unsigned;

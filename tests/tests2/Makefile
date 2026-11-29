@@ -170,6 +170,17 @@ ifeq (-$(CONFIG_WIN32)-,-yes-)
 146_tls_extern.test : CC=$(TCC)
 endif
 
+# Check the -std= selection of __STDC_VERSION__; one run per spelling
+159_std_c17.test: T1 = \
+	for M in default c11 gnu11 c17 gnu17; do \
+	  case $$M in \
+	    default) F=; E=199901;; \
+	    c11|gnu11) F=-std=$$M; E=201112;; \
+	    *) F=-std=$$M; E=201710;; \
+	  esac; \
+	  $(TCC) $$F -DEXPECT=$${E} -DMODE=$$M $1 -o $*.exe && ./$*.exe || exit 1; \
+	done
+
 # Check ELF linker symbols
 148_linker_symbols.test: T1 = \
 	for T in 1 2 3 4 5 6; do \

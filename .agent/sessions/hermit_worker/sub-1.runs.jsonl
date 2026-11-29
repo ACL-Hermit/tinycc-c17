@@ -1,0 +1,2 @@
+{"role":"explore","description":"Explore -std flag handling","status":"running","steps":0,"tools":0,"ms":0,"provider":"tokenhub","model":"deepseek-v4-pro","requests":0,"max_steps":20,"prompt_tokens":0,"output_tokens":0}
+{"role":"explore","description":"Explore -std flag handling","status":"done","steps":17,"tools":52,"ms":265765.03302496672,"provider":"tokenhub","model":"deepseek-v4-pro","requests":17,"max_steps":20,"prompt_tokens":281506,"cached_tokens":246784,"cache_write_tokens":0,"output_tokens":9078,"cost":0.3158196,"currency":"¥"}
