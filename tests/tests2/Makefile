@@ -235,6 +235,18 @@ endif
 
 166_stddef_stdbool.test: GEN = $(GEN-TCC)
 
+# <float.h>/<limits.h>: run the full check under -std=c17 (C11/C17 macros
+# are only visible there), then compile the freestanding fallback definitions
+# of include/limits.h with no C library at all (-nostdinc).
+167_float_limits.test: FLAGS += -std=c17
+167_float_limits.test: GEN = $(GEN-TCC)
+167_float_limits.test: T1 = { \
+	$(TCC) $(FLAGS) $1 -o $*.exe && ./$*.exe && \
+	echo "--- freestanding fallback (no C library) ---" && \
+	$(TCC) -std=c17 -nostdinc -I$(TOP)/include -DFALLBACK_ONLY -c $1 \
+	  -o $*.o && echo "fallback limits.h/float.h OK"; \
+	rm -f $*.exe $*.o; }
+
 # Check ELF linker symbols
 148_linker_symbols.test: T1 = \
 	for T in 1 2 3 4 5 6; do \

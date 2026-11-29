@@ -1,0 +1,3 @@
+float/limits OK (__STDC_VERSION__ 201710L, LDBL_MANT_DIG 64)
+--- freestanding fallback (no C library) ---
+fallback limits.h/float.h OK
