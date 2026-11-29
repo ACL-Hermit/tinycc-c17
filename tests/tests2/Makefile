@@ -179,7 +179,7 @@ endif
 
 # Check the -std= selection of __STDC_VERSION__; one run per spelling
 159_std_c17.test: T1 = \
-	for M in default c99 gnu99 iso9899:1999 c11 gnu11 iso9899:2011 \
+	{ for M in default c99 gnu99 iso9899:1999 c11 gnu11 iso9899:2011 \
 	         c17 gnu17 c18 gnu18 iso9899:2017 iso9899:2018; do \
 	  case $$M in \
 	    default) F=; E=199901;; \
@@ -188,7 +188,21 @@ endif
 	    *) F=-std=$$M; E=201710;; \
 	  esac; \
 	  $(TCC) $$F -DEXPECT=$${E} -DMODE=$$M $1 -o $*.exe && ./$*.exe || exit 1; \
-	done
+	done && \
+	for P in "c17 c99" "c17 c11" "c11 c17" "gnu17 gnu11" \
+	         "iso9899:2017 iso9899:1999" "c17 c17" "c99 gnu17"; do \
+	  set -- $$P; L=$$2; \
+	  case $$L in \
+	    c99|gnu99|iso9899:1999) E=199901;; \
+	    c11|gnu11|iso9899:2011) E=201112;; \
+	    *) E=201710;; \
+	  esac; \
+	  $(TCC) -std=$$1 -std=$$L -DEXPECT=$${E} -DMODE="$$1+$$2" $1 \
+	    -o $*.exe && ./$*.exe || exit 1; \
+	done; }
+
+# The default GEN-CC rule cannot compile this file: it needs -DEXPECT/-DMODE.
+159_std_c17.test: GEN = $(GEN-TCC)
 
 # Check ELF linker symbols
 148_linker_symbols.test: T1 = \
