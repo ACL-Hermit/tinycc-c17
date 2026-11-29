@@ -1992,6 +1992,10 @@ PUB_FUNC int tcc_parse_args(TCCState *s, int *pargc, char ***pargv)
             s->static_link = 1;
             break;
         case TCC_OPTION_std:
+            /* ISO mode: a declarator-less member must be an anonymous
+               struct/union (i.e. have no tag).  Tagged ones are only
+               accepted with -fms-extensions.  */
+            s->ms_extensions = 0;
             if (strcmp(optarg, "=c11") == 0 || strcmp(optarg, "=gnu11") == 0)
                 s->cversion = 201112;
             else if (strcmp(optarg, "=c17") == 0 || strcmp(optarg, "=gnu17") == 0)

@@ -4677,7 +4677,7 @@ do_decl:
                     	    if ((type1.t & VT_BTYPE) != VT_STRUCT)
                         	expect("identifier");
                     	    else {
-				int v = btype.ref->v;
+				int v = type1.ref->v;
 				if ((v & ~SYM_STRUCT) < SYM_FIRST_ANOM) {
 				    if (tcc_state->ms_extensions == 0)
                         		expect("identifier");
