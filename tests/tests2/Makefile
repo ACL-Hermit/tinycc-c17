@@ -113,6 +113,10 @@ GEN-ALWAYS =
 104_inline.test : FLAGS += $(subst 104,104+,$1)
 104_inline.test : GEN = $(GEN-TCC)
 
+# C17 6.7.4 inline linkage: also compiles/links two files
+162_inline.test : FLAGS += $(subst 162,162+,$1)
+162_inline.test : GEN = $(GEN-TCC)
+
 # this test needs two files, and we want to invoke the linker
 120_alias.test : FLAGS += $(subst 120,120+,$1)
 120_alias.test : GEN = $(GEN-TCC)
