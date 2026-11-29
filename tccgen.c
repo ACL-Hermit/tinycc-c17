@@ -4944,11 +4944,18 @@ static int parse_btype(CType *type, AttributeDef *ad, int ignore_label)
             next();
             typespec_found = 1;
             break;
-        case TOK_REGISTER:
-        case TOK_AUTO:
         case TOK_RESTRICT1:
         case TOK_RESTRICT2:
         case TOK_RESTRICT3:
+            /* C11 6.7.3p2: restrict may only qualify a pointer type
+               (e.g. via a pointer typedef); otherwise it is a constraint
+               violation even though the qualifier has no code effect.  */
+            if ((t & VT_BTYPE) != VT_PTR)
+                tcc_error("invalid use of 'restrict'");
+            next();
+            break;
+        case TOK_REGISTER:
+        case TOK_AUTO:
             next();
             break;
         case TOK_UNSIGNED:
