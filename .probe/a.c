@@ -1,16 +1,12 @@
+#include <stddef.h>
 #include <stdio.h>
-#include <string.h>
-static const char *f(void)
-{
-    const char *p = __func__;
-    { const char *q = __func__; if (p != q) printf("mismatch1\n"); }
-    if (__func__[0] != 'f') printf("bad\n");
-    return p;
-}
+struct S { int a; struct { char c; int arr[4]; } sub; };
+_Static_assert(_Alignof(max_align_t) >= _Alignof(long double), "ld");
+_Static_assert(_Generic(offsetof(struct S, sub.arr[2]), size_t: 1, default: 0), "ofs type");
+static _Alignas(max_align_t) int g;
 int main(void){
-    printf("%s %s\n", f(), __func__);
-    printf("sizeof=%d\n", (int)sizeof(__func__));
-    static const char *sp = __func__;
-    printf("static init %s\n", sp);
-    return 0;
+  _Alignas(max_align_t) char loc;
+  printf("%zu %zu %zu %d %d\n", _Alignof(max_align_t), sizeof(max_align_t),
+     (size_t)offsetof(struct S, sub.arr[2]), (int)((size_t)&loc % _Alignof(max_align_t)), (int)((size_t)&g % _Alignof(max_align_t)));
+  return 0;
 }
