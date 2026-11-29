@@ -1,0 +1,76 @@
+sizeof(a) == sizeof(int): ok
+sizeof(_Atomic(long)) == sizeof(long): ok
+_Alignof(_Atomic(int)) == _Alignof(int): ok
+sizeof(atomic_int) == sizeof(int): ok
+sizeof(atomic_char) == sizeof(char): ok
+sizeof(atomic_llong) == sizeof(long long): ok
+sizeof(atomic_size_t) == sizeof(size_t): ok
+ATOMIC_INT_LOCK_FREE == 2: ok
+ATOMIC_CHAR_LOCK_FREE == 2: ok
+ATOMIC_POINTER_LOCK_FREE == 2: ok
+g_initd == 7: ok
+atomic_load(&a) == 41: ok
+atomic_load_explicit(&a, memory_order_relaxed) == 41: ok
+atomic_load_explicit(&a, memory_order_seq_cst) == 42: ok
+atomic_load(&g_int) == 5: ok
+atomic_load(&g_qualified) == 6: ok
+atomic_load(&g_unsigned) == 7u: ok
+atomic_load(&uc) == 200: ok
+atomic_load(&ll) == -1LL: ok
+atomic_load(&h.value) == 11: ok
+atomic_load(&h.flag_like) == 12: ok
+atomic_load(&h.pad) == 'x': ok
+plain == 43: ok
+atomic_exchange(&a, 100) == 42: ok
+atomic_load(&a) == 100: ok
+atomic_exchange_explicit(&a, 101, memory_order_acq_rel) == 100: ok
+atomic_load(&a) == 101: ok
+atomic_exchange(&ll, 8LL) == -1LL: ok
+atomic_load(&ll) == 8LL: ok
+atomic_fetch_add(&a, 5) == 101: ok
+atomic_load(&a) == 106: ok
+atomic_fetch_add_explicit(&a, 4, memory_order_seq_cst) == 106: ok
+atomic_load(&a) == 110: ok
+atomic_fetch_add(&uc, 55) == 200: ok
+atomic_load(&uc) == 255: ok
+atomic_fetch_add(&uc, 1) == 1: ok
+atomic_load(&uc) == 2: ok
+atomic_fetch_add(&ll, 1000000LL) == 1000000LL: ok
+atomic_load(&ll) == 2000000LL: ok
+atomic_fetch_add(&h.value, 1L) == 11L: ok
+atomic_load(&h.value) == 12L: ok
+atomic_fetch_sub(&a, 3) == 10: ok
+atomic_load(&a) == 7: ok
+atomic_fetch_or(&a, 8) == 7: ok
+atomic_load(&a) == 15: ok
+atomic_fetch_and(&a, 12) == 15: ok
+atomic_load(&a) == 12: ok
+atomic_fetch_xor(&a, 15) == 12: ok
+atomic_load(&a) == 3: ok
+atomic_compare_exchange_strong(&a, &expected, 2) == 1: ok
+atomic_load(&a) == 2: ok
+expected == 1: ok
+atomic_compare_exchange_strong(&a, &expected, 3) == 0: ok
+atomic_load(&a) == 2: ok
+expected == 2: ok
+atomic_flag_test_and_set(&f) == 0: ok
+atomic_flag_test_and_set(&f) == 1: ok
+atomic_flag_test_and_set(&f) == 0: ok
+atomic_flag_test_and_set_explicit(&f, memory_order_seq_cst) == 1: ok
+atomic_flag_test_and_set(&f) == 0: ok
+atomic_load(&b) == 0: ok
+atomic_load(&b) == 1: ok
+atomic_exchange(&b, 0) == 1: ok
+atomic_load(&b) == 0: ok
+atomic_is_lock_free(&isz) == 1: ok
+atomic_is_lock_free(&ll) == 1: ok
+ATOMIC_VAR_INIT(9) == 9: ok
+kill_dependency(atomic_load(&vi)) == 9: ok
+atomic_load(&vi) == 9: ok
+memory_order_relaxed == __ATOMIC_RELAXED: ok
+memory_order_consume == __ATOMIC_CONSUME: ok
+memory_order_acquire == __ATOMIC_ACQUIRE: ok
+memory_order_release == __ATOMIC_RELEASE: ok
+memory_order_acq_rel == __ATOMIC_ACQ_REL: ok
+memory_order_seq_cst == __ATOMIC_SEQ_CST: ok
+done
