@@ -179,10 +179,12 @@ endif
 
 # Check the -std= selection of __STDC_VERSION__; one run per spelling
 159_std_c17.test: T1 = \
-	for M in default c11 gnu11 c17 gnu17; do \
+	for M in default c99 gnu99 iso9899:1999 c11 gnu11 iso9899:2011 \
+	         c17 gnu17 c18 gnu18 iso9899:2017 iso9899:2018; do \
 	  case $$M in \
 	    default) F=; E=199901;; \
-	    c11|gnu11) F=-std=$$M; E=201112;; \
+	    c99|gnu99|iso9899:1999) F=-std=$$M; E=199901;; \
+	    c11|gnu11|iso9899:2011) F=-std=$$M; E=201112;; \
 	    *) F=-std=$$M; E=201710;; \
 	  esac; \
 	  $(TCC) $$F -DEXPECT=$${E} -DMODE=$$M $1 -o $*.exe && ./$*.exe || exit 1; \
