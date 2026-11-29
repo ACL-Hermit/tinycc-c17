@@ -12,7 +12,10 @@ typedef __PTRDIFF_TYPE__ intptr_t;
 typedef __SIZE_TYPE__ uintptr_t;
 #endif
 
-#if __STDC_VERSION__ >= 201112L
+/* Guard with defined() as well: in a C89/C90 translation unit
+   __STDC_VERSION__ is not defined, and a bare use in #if is undefined
+   behaviour (and -Wundef diagnostics).  */
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
 /* C11 7.19p2: max_align_t is an object type whose alignment is as great
    as that of any other scalar type.  Use a struct (as GCC/glibc do) so
    that sizeof() and _Alignof() follow the target ABI; a union of just
