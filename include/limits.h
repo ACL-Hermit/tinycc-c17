@@ -1,0 +1,90 @@
+#ifndef _LIMITS_H_
+#define _LIMITS_H_
+
+/*
+ * tcc uses the C library's <limits.h> as far as there is one: it already
+ * provides all the limits required by C17, together with the POSIX/BSD
+ * extensions.  This header only continues the search in the system include
+ * path and then fills in the C17 macros that may be missing from a
+ * freestanding environment.
+ */
+#if defined __has_include
+# if __has_include_next(<limits.h>)
+#  include_next <limits.h>
+# endif
+#else
+# include_next <limits.h>
+#endif
+
+/* ISO C17 5.2.4.2.1 - only defined here if the system header didn't. */
+#ifndef CHAR_BIT
+#define CHAR_BIT 8
+#endif
+#ifndef SCHAR_MIN
+#define SCHAR_MIN (-128)
+#endif
+#ifndef SCHAR_MAX
+#define SCHAR_MAX 127
+#endif
+#ifndef UCHAR_MAX
+#define UCHAR_MAX 255
+#endif
+#ifndef CHAR_MIN
+#define CHAR_MIN SCHAR_MIN
+#endif
+#ifndef CHAR_MAX
+#define CHAR_MAX SCHAR_MAX
+#endif
+#ifndef MB_LEN_MAX
+#define MB_LEN_MAX 16
+#endif
+#ifndef SHRT_MIN
+#define SHRT_MIN (-32768)
+#endif
+#ifndef SHRT_MAX
+#define SHRT_MAX 32767
+#endif
+#ifndef USHRT_MAX
+#define USHRT_MAX 65535
+#endif
+#ifndef INT_MIN
+#define INT_MIN (-2147483647 - 1)
+#endif
+#ifndef INT_MAX
+#define INT_MAX 2147483647
+#endif
+#ifndef UINT_MAX
+#define UINT_MAX 4294967295U
+#endif
+#ifndef LLONG_MIN
+#define LLONG_MIN (-9223372036854775807LL - 1)
+#endif
+#ifndef LLONG_MAX
+#define LLONG_MAX 9223372036854775807LL
+#endif
+#ifndef ULLONG_MAX
+#define ULLONG_MAX 18446744073709551615ULL
+#endif
+#ifndef LONG_MIN
+#if defined __LP64__ || defined _WIN64
+#define LONG_MIN LLONG_MIN
+#else
+#define LONG_MIN INT_MIN
+#endif
+#endif
+#ifndef LONG_MAX
+#if defined __LP64__ || defined _WIN64
+#define LONG_MAX LLONG_MAX
+#else
+#define LONG_MAX INT_MAX
+#endif
+#endif
+#ifndef ULONG_MAX
+#if defined __LP64__ || defined _WIN64
+#define ULONG_MAX ULLONG_MAX
+#else
+#define ULONG_MAX UINT_MAX
+#endif
+#endif
+
+#endif /* _LIMITS_H_ */
