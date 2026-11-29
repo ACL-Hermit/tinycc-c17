@@ -104,6 +104,8 @@ _Static_assert(_Generic((bool)1, _Bool: 1, default: 0), "bool is _Bool");
 /* ---- C17 7.19p3: max_align_t alignment is as strict as any scalar.  */
 #ifndef ONLY_STDBOOL
 
+enum align_probe { ALIGN_PROBE };
+
 _Static_assert(_Alignof(max_align_t) >= _Alignof(_Bool), "align _Bool");
 _Static_assert(_Alignof(max_align_t) >= _Alignof(char), "align char");
 _Static_assert(_Alignof(max_align_t) >= _Alignof(short), "align short");
@@ -113,6 +115,7 @@ _Static_assert(_Alignof(max_align_t) >= _Alignof(long long), "align long long");
 _Static_assert(_Alignof(max_align_t) >= _Alignof(float), "align float");
 _Static_assert(_Alignof(max_align_t) >= _Alignof(double), "align double");
 _Static_assert(_Alignof(max_align_t) >= _Alignof(long double), "align long double");
+_Static_assert(_Alignof(max_align_t) >= _Alignof(enum align_probe), "align enum");
 _Static_assert(_Alignof(max_align_t) >= _Alignof(void *), "align void *");
 _Static_assert(_Alignof(max_align_t) >= _Alignof(char *), "align char *");
 _Static_assert(_Alignof(max_align_t) >= _Alignof(int (*)(void)), "align fn ptr");
@@ -120,6 +123,9 @@ _Static_assert(_Alignof(max_align_t) >= _Alignof(size_t), "align size_t");
 _Static_assert(_Alignof(max_align_t) >= _Alignof(ptrdiff_t), "align ptrdiff_t");
 _Static_assert(_Alignof(max_align_t) >= _Alignof(wchar_t), "align wchar_t");
 _Static_assert(_Alignof(max_align_t) >= _Alignof(intmax_t), "align intmax_t");
+/* An alignment is always a power of two.  */
+_Static_assert((_Alignof(max_align_t) & (_Alignof(max_align_t) - 1)) == 0,
+               "alignof max_align_t is a power of two");
 _Static_assert(sizeof(max_align_t) >= sizeof(long double), "sizeof long double");
 _Static_assert(sizeof(max_align_t) >= sizeof(long long), "sizeof long long");
 _Static_assert(sizeof(max_align_t) % _Alignof(max_align_t) == 0,
@@ -140,9 +146,30 @@ _Static_assert(sizeof(max_align_t *) == sizeof(void *), "pointer to max_align_t"
 
 /* offsetof and NULL come from <stddef.h> as well.  */
 _Static_assert(offsetof(struct with_max_align, m) > 0, "offsetof works");
+/* 7.19p3: ptrdiff_t is the signed integer type, size_t the unsigned one.  */
+_Static_assert((ptrdiff_t)-1 < 0, "ptrdiff_t is signed");
+_Static_assert((size_t)-1 > 0, "size_t is unsigned");
 #ifndef NULL
 #error "NULL must be defined by <stddef.h>"
 #endif
+
+/* offsetof yields a size_t integer constant expression, has type size_t,
+   may be used in array bounds and accepts nested member designators.  */
+struct offset_sub { char c; int arr[4]; };
+struct offset_outer { char c; struct offset_sub sub; };
+
+_Static_assert(_Generic(offsetof(struct offset_outer, sub.arr[0]),
+                        size_t: 1, default: 0),
+               "offsetof has type size_t");
+_Static_assert(offsetof(struct offset_outer, sub.arr[2])
+               == offsetof(struct offset_outer, sub)
+                  + offsetof(struct offset_sub, arr)
+                  + 2 * sizeof(int),
+               "nested offsetof designator");
+static int offsetof_bound[offsetof(struct offset_outer, sub.arr[2]) + 1];
+_Static_assert(sizeof(offsetof_bound)
+               == (offsetof(struct offset_outer, sub.arr[2]) + 1) * sizeof(int),
+               "offsetof is an integer constant expression");
 
 /* _Alignas(max_align_t) is valid on an object declaration at file scope.  */
 _Alignas(max_align_t) static char file_scope_aligned[2 * sizeof(max_align_t)];
