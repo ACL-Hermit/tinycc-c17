@@ -1996,16 +1996,13 @@ PUB_FUNC int tcc_parse_args(TCCState *s, int *pargc, char ***pargv)
             s->static_link = 1;
             break;
         case TCC_OPTION_std:
-            /* ISO mode: a declarator-less member must be an anonymous
-               struct/union (i.e. have no tag).  Tagged ones are only
-               accepted with -fms-extensions.  */
-            s->ms_extensions = 0;
             {
                 /* optarg still carries the '=' (TCC_OPTION_NOSEP).  Only
                    complete, known spellings are recognised (exact strcmp,
                    so -std=c170 is not accepted); anything else (e.g.
-                   -std=gnu89) is ignored as before, and gnu_ext is left
-                   untouched so that GNU extensions stay available.
+                   -std=gnu89) is ignored as before: cversion, gnu_ext and
+                   ms_extensions all keep their current values, so an
+                   earlier -std= is not undone by a bogus one.
                    ISO spellings (c17, iso9899:2017, ...) select strict
                    mode, gnu spellings (gnu17, ...) keep the extensions. */
                 static const struct { const char *name; int ver; } stds[] = {
