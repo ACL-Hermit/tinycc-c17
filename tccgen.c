@@ -7400,6 +7400,11 @@ again:
         new_scope(&o);
 
         skip('(');
+        /* C11 6.8.5: the first clause may be a declaration, and a
+           static_assert-declaration brings its own trailing ';', so it
+           has to be handled before the regular init-expression path. */
+        while (tok == TOK_STATIC_ASSERT)
+            do_Static_assert();
         if (tok != ';') {
             /* c99 for-loop init decl? */
             if (!decl(VT_JMP)) {
