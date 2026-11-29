@@ -1,5 +1,0 @@
-0	file	libtcc.c
-1	file	tcc.h
-2	file	tccdbg.c
-3	file	tcc.c
-4	absent	tests/tests2/159_std_c17.c
