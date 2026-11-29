@@ -6236,6 +6236,8 @@ ST_FUNC void unary(void)
     case TOK_GENERIC:
     {
 	CType controlling_type;
+	CType *assoc = NULL;
+	int n_assoc = 0, assoc_cap = 0;
 	int has_default = 0;
 	int has_match = 0;
 	int learn = 0;
@@ -6246,6 +6248,9 @@ ST_FUNC void unary(void)
         next();
 	skip('(');
 	expr_type(&controlling_type, expr_eq);
+        /* C17 6.5.1.1p2: the controlling expression undergoes lvalue
+           conversion and array-to-pointer / function-to-pointer decay,
+           so top-level qualifiers are not part of the compared type.  */
         controlling_type.t &= ~VT_QUAL;
 	convert_parameter_type(&controlling_type);
 
@@ -6262,9 +6267,26 @@ ST_FUNC void unary(void)
 		    learn = 1;
 		next();
 	    } else {
-		int v;
+		int v, k;
 		parse_btype(&type, &ad, 0);
 		type_decl(&type, &ad, &v, TYPE_ABSTRACT);
+		/* C17 6.5.1.1p2: an association must not specify a type
+		   compatible with any other association of the same
+		   generic selection (after removing the default).  */
+		generic_assoc_check(&type);
+		for (k = 0; k < n_assoc; k++)
+		    if (is_compatible_types(&assoc[k], &type)) {
+			char buf[60];
+			type_to_str(buf, sizeof buf, &type, NULL);
+			tcc_error("_Generic association type '%s' is "
+				  "compatible with a previous association",
+				  buf);
+		    }
+		if (n_assoc == assoc_cap) {
+		    assoc_cap = assoc_cap ? 2 * assoc_cap : 8;
+		    assoc = tcc_realloc(assoc, assoc_cap * sizeof *assoc);
+		}
+		assoc[n_assoc++] = type;
 		if (compare_types(&controlling_type, &type, 0)) {
 		    if (has_match) {
 		      tcc_error("type match twice");
@@ -6289,6 +6311,7 @@ ST_FUNC void unary(void)
 	    type_to_str(buf, sizeof buf, &controlling_type, NULL);
 	    tcc_error("type '%s' does not match any association", buf);
 	}
+	tcc_free(assoc);
 	begin_macro(str, 1);
 	next();
 	expr_eq();
