@@ -7485,6 +7485,11 @@ again:
         struct case_t *cr;
         if (!cur_switch)
             expect("switch");
+        /* C17 6.8.4.2p2: jumping to a case label must not bypass the
+           allocation of a variably modified object declared in the same
+           block (Duff's device style nesting included).  */
+        if (cur_scope->vla.loc && !nocode_wanted)
+            tcc_error("case label bypasses a declaration with variable size");
         cr = tcc_malloc(sizeof(struct case_t));
         dynarray_add(&cur_switch->p, &cur_switch->n, cr);
         t = cur_switch->sv.type.t;
@@ -7505,6 +7510,8 @@ again:
     } else if (t == TOK_DEFAULT) {
         if (!cur_switch)
             expect("switch");
+        if (cur_scope->vla.loc && !nocode_wanted)
+            tcc_error("default label bypasses a declaration with variable size");
         if (cur_switch->def_sym)
             tcc_error("too many 'default'");
         cur_switch->def_sym = cur_switch->nocode_wanted ? -1 : gind();
