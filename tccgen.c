@@ -4596,7 +4596,7 @@ static int in_range(long long n, int t)
 /* enum/struct/union declaration. u is VT_ENUM/VT_STRUCT/VT_UNION */
 static void struct_decl(CType *type, int u)
 {
-    int v, c, size, align, flexible;
+    int v, c, named, size, align, flexible;
     int bit_size, bsize, bt, ut;
     Sym *s, *ss, **ps;
     AttributeDef ad, ad1;
@@ -4728,6 +4728,7 @@ do_decl:
 
         } else {
             c = 0;
+            named = 0;
             flexible = 0;
             while (tok != '}') {
                 if (!parse_btype(&btype, &ad1, 0)) {
@@ -4760,7 +4761,8 @@ do_decl:
                     	    }
                         }
                         if (type_size(&type1, &align) < 0) {
-			    if ((u == VT_STRUCT) && (type1.t & VT_ARRAY) && c)
+			    if ((u == VT_STRUCT) && (type1.t & VT_ARRAY) && c
+                                 && named)
 			        flexible = 1;
 			    else
 			        tcc_error("field '%s' has incomplete type",
@@ -4793,6 +4795,11 @@ do_decl:
 			parse_attribute(&ad1);
                     }
                     size = type_size(&type1, &align);
+                    /* C17 6.7.2.1p18: a flexible array member cannot be
+                       a bit-field.  */
+                    if (flexible && bit_size >= 0)
+                        tcc_error("flexible array member '%s' cannot be a"
+                                  " bit-field", get_tok_str(v, NULL));
                     if (bit_size >= 0) {
                         bt = type1.t & VT_BTYPE;
                         if (bt != VT_INT && 
@@ -4826,6 +4833,8 @@ do_decl:
                         /* Remember we've seen a real field to check
 			   for placement of flexible array member. */
 			c = 1;
+                        if (v != 0 && bit_size < 0)
+                            named++;
                     }
 		    /* If member is a struct or bit-field, enforce
 		       placing into the struct (as anonymous).  */
