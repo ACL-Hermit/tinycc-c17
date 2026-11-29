@@ -274,11 +274,16 @@ all test tests2.all: $(filter-out $(SKIP),$(TESTS))
 # The C17 conformance suite.  The list of .test targets lives in tests/Makefile
 # and is passed in by 'make test-c17' from there; like 'all' this honours SKIP,
 # so tests that cannot run on this target are not forced.
+C17_RUN = $(filter-out $(SKIP),$(C17_TESTS_D))
+
 test-c17:
 	@test -n "$(C17_TESTS_D)" || \
 	  { echo "error: C17_TESTS_D is empty, run 'make test-c17' from the top"; \
 	    exit 1; }
-	@$(MAKE) --no-print-directory $(filter-out $(SKIP),$(C17_TESTS_D))
+	@test -n "$(C17_RUN)" || \
+	  { echo "error: every C17 test is skipped on this target"; exit 1; }
+	@rm -f $(C17_RUN:.test=.output) $(C17_RUN:.test=.exe)
+	@$(MAKE) --no-print-directory $(C17_RUN)
 
 .PHONY: test-c17
 

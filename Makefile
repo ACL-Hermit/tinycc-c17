@@ -461,7 +461,7 @@ config.mak:
 test:
 	@$(MAKE) -C tests
 # run only the C17 conformance tests (see tests/Makefile)
-test-c17: $(PROGS)
+test-c17: $(PROGS) $(TCCLIBS)
 	@$(MAKE) -C tests test-c17
 # run test(s) from tests2 subdir (see make help)
 tests2.%:
