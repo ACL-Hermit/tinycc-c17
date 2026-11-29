@@ -1,0 +1,11 @@
+cond 0: 0 2
+cond 1: 1 0
+cond 2: 0 2
+asg 0: 0 0
+asg 1: 0 1
+asg 2: 0 2
+global chain: 42 1 2 3
+gp: 7
+preinc: 1
+block: 5
+nested: 3 1 0 9
