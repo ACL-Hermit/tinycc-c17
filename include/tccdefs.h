@@ -140,6 +140,80 @@
 #endif
     #define __INT32_TYPE__ int
 
+    /* Compiler-provided <stdint.h> types (C17 7.20.1).  glibc, musl and
+       several BSD libcs build their <stdint.h>/<inttypes.h> on top of these
+       names, so they must agree with the libc's own typedefs - notably
+       int_fast16_t/int_fast32_t, which are `long' (not `int') in glibc's
+       LP64 <stdint.h>.  */
+    #define __INT8_TYPE__ signed char
+    #define __UINT8_TYPE__ unsigned char
+    #define __INT16_TYPE__ short
+    #define __UINT16_TYPE__ unsigned short
+    #define __UINT32_TYPE__ unsigned int
+    #define __UINT64_TYPE__ unsigned __INT64_TYPE__
+    #define __INT_LEAST8_TYPE__ signed char
+    #define __UINT_LEAST8_TYPE__ unsigned char
+    #define __INT_LEAST16_TYPE__ short
+    #define __UINT_LEAST16_TYPE__ unsigned short
+    #define __INT_LEAST32_TYPE__ int
+    #define __UINT_LEAST32_TYPE__ unsigned int
+    #define __INT_LEAST64_TYPE__ __INT64_TYPE__
+    #define __UINT_LEAST64_TYPE__ unsigned __INT64_TYPE__
+#if __SIZEOF_POINTER__ == 4
+    /* ILP32: fastest 8/16/32-bit types fit in an int.  */
+    #define __INT_FAST8_TYPE__ signed char
+    #define __UINT_FAST8_TYPE__ unsigned char
+    #define __INT_FAST16_TYPE__ int
+    #define __UINT_FAST16_TYPE__ unsigned int
+    #define __INT_FAST32_TYPE__ int
+    #define __UINT_FAST32_TYPE__ unsigned int
+    #define __PRIPTR_PREFIX ""
+#elif __SIZEOF_LONG__ == 8 && defined __linux__
+    /* LP64 Linux: glibc makes the 16/32-bit fast types 64-bit long.  */
+    #define __INT_FAST8_TYPE__ signed char
+    #define __UINT_FAST8_TYPE__ unsigned char
+    #define __INT_FAST16_TYPE__ long
+    #define __UINT_FAST16_TYPE__ unsigned long
+    #define __INT_FAST32_TYPE__ long
+    #define __UINT_FAST32_TYPE__ unsigned long
+    #define __PRIPTR_PREFIX "l"
+#elif __SIZEOF_LONG__ == 4
+    /* LLP64 (Win64) and LP64 Apple/BSD: fast types are int-based.  */
+    #define __INT_FAST8_TYPE__ signed char
+    #define __UINT_FAST8_TYPE__ unsigned char
+    #define __INT_FAST16_TYPE__ int
+    #define __UINT_FAST16_TYPE__ unsigned int
+    #define __INT_FAST32_TYPE__ int
+    #define __UINT_FAST32_TYPE__ unsigned int
+    #define __PRIPTR_PREFIX "ll"
+#else
+    #define __INT_FAST8_TYPE__ signed char
+    #define __UINT_FAST8_TYPE__ unsigned char
+    #define __INT_FAST16_TYPE__ int
+    #define __UINT_FAST16_TYPE__ unsigned int
+    #define __INT_FAST32_TYPE__ int
+    #define __UINT_FAST32_TYPE__ unsigned int
+    #define __PRIPTR_PREFIX "l"
+#endif
+    #define __INT_FAST64_TYPE__ __INT64_TYPE__
+    #define __UINT_FAST64_TYPE__ unsigned __INT64_TYPE__
+    #define __INTMAX_TYPE__ __INT64_TYPE__
+    #define __UINTMAX_TYPE__ unsigned __INT64_TYPE__
+#if __SIZEOF_LONG__ == 8 && defined __linux__
+    /* __INT64_TYPE__ is `long' here, so an `L' suffix is the right one.  */
+    #define __INT64_C_SUFFIX__ L
+    #define __UINT64_C_SUFFIX__ UL
+    #define __INTMAX_C_SUFFIX__ L
+    #define __UINTMAX_C_SUFFIX__ UL
+    #define __PRI64_PREFIX "l"
+#else
+    #define __INT64_C_SUFFIX__ LL
+    #define __UINT64_C_SUFFIX__ ULL
+    #define __INTMAX_C_SUFFIX__ LL
+    #define __UINTMAX_C_SUFFIX__ ULL
+    #define __PRI64_PREFIX "ll"
+#endif
+
 #if !defined _WIN32
     /* glibc defines. We do not support __USER_NAME_PREFIX__ */
     #define __REDIRECT(name, proto, alias) name proto __asm__ (#alias)
