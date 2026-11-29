@@ -4718,7 +4718,9 @@ do_decl:
                             bt != VT_BOOL &&
                             bt != VT_LLONG)
                             tcc_error("bitfields must have scalar type");
-                        bsize = size * 8;
+                        /* _Bool bit-fields may not be wider than 1 bit,
+                           regardless of sizeof(_Bool) (C17 6.7.2.1p4). */
+                        bsize = bt == VT_BOOL ? 1 : size * 8;
                         if (bit_size > bsize) {
                             tcc_error("width of '%s' exceeds its type",
                                   get_tok_str(v, NULL));
