@@ -13,19 +13,19 @@ typedef __SIZE_TYPE__ uintptr_t;
 #endif
 
 #if __STDC_VERSION__ >= 201112L
-/* C11 7.19: max_align_t is an object type whose alignment is as great
+/* C11 7.19p2: max_align_t is an object type whose alignment is as great
    as that of any other scalar type.  Use a struct (as GCC/glibc do) so
    that sizeof() and _Alignof() follow the target ABI; a union of just
    long long and long double would give the ABI alignment but not the
-   ABI size.  Because both members use their natural alignment, the
-   resulting alignment is that of the more strictly aligned scalar on
-   the target (16 on x86_64/arm64/riscv64, 8 on arm EABI, 4 on i386),
-   which is exactly what the target ABI requires.  */
+   ABI size.  The explicit __aligned__(__alignof__(...)) attributes
+   guarantee that each member is aligned as strictly as its scalar type
+   standalone, even on ABIs where an unaugmented struct member is less
+   strictly aligned (e.g. 4 for long long on i386).  */
 #ifndef _GCC_MAX_ALIGN_T
 #define _GCC_MAX_ALIGN_T
 typedef struct {
-  long long __ll;
-  long double __ld;
+  long long __max_align_ll __attribute__((__aligned__(__alignof__(long long))));
+  long double __max_align_ld __attribute__((__aligned__(__alignof__(long double))));
 } max_align_t;
 #endif
 #endif
