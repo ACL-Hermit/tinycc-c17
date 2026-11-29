@@ -1,3 +1,2 @@
-_Thread_local int y;
-extern int y;
-int main(void){ return 0; }
+#include <stdio.h>
+int main(void){printf("hi\n");return 0;}
