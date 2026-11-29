@@ -3643,6 +3643,27 @@ static int is_compatible_unqualified_types(CType *type1, CType *type2)
     return compare_types(type1,type2,1);
 }
 
+/* A typedef name may be redefined in the same scope only if both
+   declarations denote the same type (C11 6.7p3).  This is stricter than
+   type compatibility: array sizes must match, and a variably modified
+   type may not be redefined at all.  */
+static int same_typedef_type(CType *type1, CType *type2)
+{
+    for (;;) {
+        if ((type1->t ^ type2->t) & (VT_ARRAY_MASK | VT_VLA))
+            return 0;
+        if (!(type1->t & VT_ARRAY_MASK))
+            break;
+        if (type1->t & VT_VLA)
+            return 0;
+        if (type1->ref->c != type2->ref->c)
+            return 0;
+        type1 = pointed_type(type1);
+        type2 = pointed_type(type2);
+    }
+    return is_compatible_types(type1, type2);
+}
+
 static void cast_error(CType *st, CType *dt)
 {
     type_incompatibility_error(st, dt, "cannot convert '%s' to '%s'");
