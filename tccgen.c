@@ -4720,9 +4720,17 @@ do_decl:
                         }
                         if ((type1.t & VT_BTYPE) == VT_FUNC ||
 			    (type1.t & VT_BTYPE) == VT_VOID ||
-                            (type1.t & VT_STORAGE))
-                            tcc_error("invalid type for '%s'", 
-                                  get_tok_str(v, NULL));
+                            (type1.t & VT_STORAGE)) {
+                            /* C17 6.7.2.1p1: the specifier-qualifier-list
+                               of a member declaration has no storage-class
+                               specifiers, so '_Thread_local' (or any other
+                               storage class) is a constraint violation.  */
+                            if (type1.t & VT_TLS)
+                                tcc_error("'_Thread_local' is not allowed on"
+                                          " a struct or union member");
+                            tcc_error("invalid type for '%s'",
+                                      get_tok_str(v, NULL));
+                        }
                     }
                     if (tok == ':') {
                         next();
