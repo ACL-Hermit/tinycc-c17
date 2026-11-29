@@ -1,0 +1,2 @@
+tcc: error: file 'runmain.o' not found
+tcc: error: file 'libtcc1.a' not found
