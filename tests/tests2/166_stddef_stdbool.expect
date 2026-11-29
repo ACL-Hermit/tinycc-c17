@@ -1,0 +1,7 @@
+stddef/stdbool OK (__STDC_VERSION__ 201710L)
+--- c11 ---
+stddef/stdbool OK (__STDC_VERSION__ 201112L)
+--- c99 ---
+stdbool OK (__STDC_VERSION__ 199901L)
+--- c99 max_align_t ---
+max_align_t not visible in c99

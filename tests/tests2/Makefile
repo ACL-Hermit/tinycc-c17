@@ -215,6 +215,26 @@ endif
 # The default GEN-CC rule cannot compile this file: it needs -DEXPECT/-DMODE.
 159_std_c17.test: GEN = $(GEN-TCC)
 
+# <stddef.h> max_align_t and <stdbool.h>: run the full test under -std=c17 and
+# -std=c11, then check that <stdbool.h> also works under -std=c99 while
+# max_align_t (a C11 addition, 7.19p2) is not exposed there.  The whole
+# recipe is wrapped in { ...; } so that all stages feed the .output file.
+166_stddef_stdbool.test: T1 = { \
+	$(TCC) -std=c17 -DEXPECT_STDC=201710L $1 -o $*.exe && ./$*.exe && \
+	echo "--- c11 ---" && \
+	$(TCC) -std=c11 -DEXPECT_STDC=201112L $1 -o $*.exe && ./$*.exe && \
+	echo "--- c99 ---" && \
+	$(TCC) -std=c99 -DEXPECT_STDC=199901L -DONLY_STDBOOL $1 \
+	  -o $*.exe && ./$*.exe && \
+	echo "--- c99 max_align_t ---" && \
+	if $(TCC) -std=c99 -DCHECK_C99_MAX_ALIGN -c $1 -o $*.o 2>/dev/null; then \
+	  echo "max_align_t visible in c99"; rm -f $*.exe $*.o; exit 1; \
+	else \
+	  echo "max_align_t not visible in c99"; rm -f $*.exe $*.o; \
+	fi; }
+
+166_stddef_stdbool.test: GEN = $(GEN-TCC)
+
 # Check ELF linker symbols
 148_linker_symbols.test: T1 = \
 	for T in 1 2 3 4 5 6; do \

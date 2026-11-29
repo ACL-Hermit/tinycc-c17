@@ -77,7 +77,8 @@ C17_TESTS = \
  162_inline \
  163_tgmath \
  164_complex_unsupported \
- 165_stdint_inttypes
+ 165_stdint_inttypes \
+ 166_stddef_stdbool
 
 C17_TESTS_D = $(addsuffix .test,$(C17_TESTS))
 C17_TESTS_MISSING = $(filter-out \
