@@ -4730,10 +4730,12 @@ do_decl:
                         if (bit_size > bsize) {
                             tcc_error("width of '%s' exceeds its type",
                                   get_tok_str(v, NULL));
-                        } else if (bit_size == bsize
+                        } else if (bit_size == size * 8
 				    && !*tcc_state->pack_stack_ptr
                                     && !ad.a.packed && !ad1.a.packed) {
-                            /* no need for bit fields */
+                            /* no need for bit fields (a _Bool bit-field
+                               always is one: its storage unit is 1 bit,
+                               not sizeof(_Bool) like a plain member) */
                             ;
                         } else if (bit_size == 64) {
                             tcc_error("field width 64 not implemented");
