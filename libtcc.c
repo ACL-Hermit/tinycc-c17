@@ -1565,6 +1565,8 @@ enum {
     TCC_OPTION_d,
     TCC_OPTION_static,
     TCC_OPTION_std,
+    TCC_OPTION_pedantic,
+    TCC_OPTION_pedantic_errors,
     TCC_OPTION_shared,
     TCC_OPTION_soname,
     TCC_OPTION_o,
@@ -1687,7 +1689,8 @@ static const TCCOption tcc_options[] = {
     { "arch", 0, TCC_OPTION_HAS_ARG},
     { "C", 0, 0 },
     { "-param", 0, TCC_OPTION_HAS_ARG },
-    { "pedantic", 0, 0 },
+    { "pedantic", TCC_OPTION_pedantic, 0 },
+    { "pedantic-errors", TCC_OPTION_pedantic_errors, 0 },
     { "pie", 0, 0 },
     { "no-pie", 0, 0 },
     { "pipe", 0, 0 },
@@ -1712,6 +1715,7 @@ static const FlagDef options_W[] = {
     { offsetof(TCCState, warn_unsupported), 0, "unsupported" },
     { offsetof(TCCState, warn_implicit_function_declaration), WD_ALL, "implicit-function-declaration" },
     { offsetof(TCCState, warn_discarded_qualifiers), WD_ALL, "discarded-qualifiers" },
+    { offsetof(TCCState, warn_pedantic), 0, "pedantic" },
     { 0, 0, NULL }
 };
 
