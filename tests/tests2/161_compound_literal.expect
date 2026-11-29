@@ -1,0 +1,42 @@
+loop 0: 0 1 2
+loop 1: 1 2 3
+loop 2: 2 3 4
+loopbig: 199999
+alias: 1 2 3 4
+many: 5 6 7 8
+cmp: 0 1
+nest: 1 2 3 4
+after: 1 2
+desig: 1 2 7 0 9
+deep: 1 2 0 5
+over: 1 2 4
+over2: 6 7 0
+over3: 0 9 4
+sub: 5 7 0
+sub2: 5 7 0
+dirty: 0 5 0 0 9
+dloop 0: 0 0 0 0 1
+dloop 1: 0 1 0 0 2
+dloop 2: 0 2 0 0 3
+dsize: 1
+darr: 1 0 10 20
+dmut: 42
+lmemb: 11
+lincr: 5
+laddr: 8
+ret: 10 11 12
+ret: 20 21 22
+retval: 10 11
+postincr: 4
+forctl: 6
+arg: 15
+cond: 10 20
+shortcircuit: 7 8 0
+or: 5 1
+aos: 4
+global: 1 2 7 8 9
+globalinit: 4 5
+sizeof: 1
+alignof: 1
+calls: 0
+addr: 1

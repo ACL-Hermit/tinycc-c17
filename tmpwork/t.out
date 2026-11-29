@@ -1,0 +1,15 @@
+sub1: 5 7 0
+sub2: 5 7 0
+dirty: 0 5 0 0 9
+dloop 0: 0 0 0 0 1
+dloop 1: 0 1 0 0 2
+dloop 2: 0 2 0 0 3
+dsize: 16
+darr: 1 0 10 20
+dsizeof: 16
+dmutable: 42
+lv1: 11
+lv2: 5
+lvy: 8
+sc1: 3 4
+sc2: 7 8 0

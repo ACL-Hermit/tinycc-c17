@@ -68,3 +68,6 @@ tests/vla_test
 tests/hello
 tests/tests2/fred.txt
 libtcc.dylib
+tests/tests2/*.so
+tests/tests2/???.output
+
