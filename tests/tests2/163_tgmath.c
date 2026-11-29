@@ -371,6 +371,169 @@ int main(void)
         check("(modf)(float) type", RT((modf)(1.0f, &ip)) == 2);
     }
 
+    /* --- exhaustive sweep: *every* macro of 7.25p4/p5, for float,
+       double, long double and int.  A macro that selects a function
+       <math.h> does not declare would fail to compile here, and a wrong
+       selection would show up as a wrong return type. --- */
+#define UNARY(M) \
+    M(acos) M(asin) M(atan) M(acosh) M(asinh) M(atanh) \
+    M(cos) M(sin) M(tan) M(cosh) M(sinh) M(tanh) \
+    M(exp) M(log) M(sqrt) M(fabs) \
+    M(cbrt) M(ceil) M(erf) M(erfc) M(exp2) M(expm1) M(floor) \
+    M(lgamma) M(log10) M(log1p) M(log2) M(logb) M(nearbyint) \
+    M(rint) M(round) M(tgamma) M(trunc)
+#define BINARY(M) \
+    M(pow) M(atan2) M(copysign) M(fdim) M(fmax) M(fmin) \
+    M(fmod) M(hypot) M(nextafter) M(remainder)
+
+#define CHK1(F) \
+    check(#F "(float) -> float", RT(F(f)) == 1); \
+    check(#F "(double) -> double", RT(F(d)) == 2); \
+    check(#F "(long double) -> long double", RT(F(l)) == 3); \
+    check(#F "(int) -> double", RT(F(i)) == 2);
+    UNARY(CHK1);
+    check("unary sweep count", 1);
+
+    /* 9 floating combinations, plus the integer promotions */
+#define CHK2(F, A, B, WANT) \
+    check(#F "(" #A "," #B ")", RT(F(A, B)) == (WANT))
+#define CHK2_ALL(F) \
+    CHK2(F, f, f, 1); CHK2(F, f, d, 2); CHK2(F, f, l, 3); \
+    CHK2(F, d, f, 2); CHK2(F, d, d, 2); CHK2(F, d, l, 3); \
+    CHK2(F, l, f, 3); CHK2(F, l, d, 3); CHK2(F, l, l, 3); \
+    CHK2(F, f, i, 2); CHK2(F, i, f, 2); CHK2(F, i, i, 2); \
+    CHK2(F, l, i, 3); CHK2(F, i, l, 3); CHK2(F, d, i, 2);
+    BINARY(CHK2_ALL);
+
+    /* fma: three generic parameters */
+#define CHK3(F, A, B, C, WANT) \
+    check(#F "(" #A "," #B "," #C ")", RT(F(A, B, C)) == (WANT))
+#define CHK3_ALL(F) \
+    CHK3(F, f, f, f, 1); CHK3(F, d, d, d, 2); CHK3(F, l, l, l, 3); \
+    CHK3(F, f, f, i, 2); CHK3(F, f, d, f, 2); CHK3(F, f, i, l, 3); \
+    CHK3(F, l, f, i, 3); CHK3(F, i, i, i, 2); CHK3(F, d, f, l, 3); \
+    CHK3(F, f, l, f, 3);
+    CHK3_ALL(fma);
+
+    /* --- integer-valued results keep their exact integer type for
+       every generic input type --- */
+#define CHKI(F) \
+    check(#F "(f) -> int", _Generic(F(f), int: 1, default: 0)); \
+    check(#F "(d) -> int", _Generic(F(d), int: 1, default: 0)); \
+    check(#F "(l) -> int", _Generic(F(l), int: 1, default: 0)); \
+    check(#F "(i) -> int", _Generic(F(i), int: 1, default: 0)); \
+    check(#F " is not float/double/long double", \
+          _Generic(F(f), float: 0, double: 0, long double: 0, default: 1));
+    CHKI(ilogb);
+#define CHKL(F) \
+    check(#F "(f) -> long", _Generic(F(f), long: 1, default: 0)); \
+    check(#F "(d) -> long", _Generic(F(d), long: 1, default: 0)); \
+    check(#F "(l) -> long", _Generic(F(l), long: 1, default: 0)); \
+    check(#F "(i) -> long", _Generic(F(i), long: 1, default: 0));
+    CHKL(lrint);
+    CHKL(lround);
+#define CHKLL(F) \
+    check(#F "(f) -> long long", _Generic(F(f), long long: 1, default: 0)); \
+    check(#F "(d) -> long long", _Generic(F(d), long long: 1, default: 0)); \
+    check(#F "(l) -> long long", _Generic(F(l), long long: 1, default: 0)); \
+    check(#F "(i) -> long long", _Generic(F(i), long long: 1, default: 0));
+    CHKLL(llrint);
+    CHKLL(llround);
+
+    /* keep these local helpers from leaking into the rest of main() */
+#undef UNARY
+#undef BINARY
+#undef CHK1
+#undef CHK2
+#undef CHK2_ALL
+#undef CHK3
+#undef CHK3_ALL
+#undef CHKI
+#undef CHKL
+#undef CHKLL
+
+    /* --- CV-qualified lvalues of every real type --- */
+    {
+        const float ccf = 1.0f;
+        volatile float vvf = 1.0f;
+        const volatile float cvf = 1.0f;
+        const volatile double cvd = 1.0;
+        const long double ccl = 1.0L;
+        volatile long double vvl = 1.0L;
+
+        check("sin(const float)", RT(sin(ccf)) == 1);
+        check("sin(volatile float)", RT(sin(vvf)) == 1);
+        check("sin(const volatile float)", RT(sin(cvf)) == 1);
+        check("sin(const volatile double)", RT(sin(cvd)) == 2);
+        check("sin(const long double)", RT(sin(ccl)) == 3);
+        check("sin(volatile long double)", RT(sin(vvl)) == 3);
+        check("pow(const float, volatile float)",
+              RT(pow(ccf, vvf)) == 1);
+        check("fma(const float, volatile float, const float)",
+              RT(fma(ccf, vvf, cvf)) == 1);
+        check("ilogb(volatile float) still int",
+              _Generic(ilogb(vvf), int: 1, default: 0));
+    }
+
+    /* --- mixed generic + non-generic parameters: the non-generic
+       argument must never change the selected type --- */
+    {
+        int e = 0, q = 0;
+        long ex = 1L;
+
+        check("frexp(float,int*) -> float", RT(frexp(f, &e)) == 1);
+        check("ldexp(float,int) -> float", RT(ldexp(f, 1)) == 1);
+        check("ldexp(float,long) -> float", RT(ldexp(f, ex)) == 1);
+        check("scalbn(float,int) -> float", RT(scalbn(f, 1)) == 1);
+        check("scalbln(float,long) -> float", RT(scalbln(f, 1L)) == 1);
+        check("nexttoward(float,long double) -> float",
+              RT(nexttoward(f, l)) == 1);
+        check("nexttoward(double,long double) -> double",
+              RT(nexttoward(d, l)) == 2);
+        check("remquo(float,float,int*) -> float",
+              RT(remquo(f, f, &q)) == 1);
+        check("remquo(float,int,int*) -> double",
+              RT(remquo(f, i, &q)) == 2);
+        check("ldexp values", ldexp(f, 1) == 4.0f && ldexp(l, 1) == 4.0L);
+    }
+
+    /* --- exactly one evaluation of arguments with side effects --- */
+    {
+        float x = 1.0f, y = 2.0f, z = 3.0f;
+        int n = 0, q = 0;
+
+        (void)sin(x++);
+        check("sin(x++) evaluates once", x == 2.0f);
+        x = 1.0f;
+        (void)fmax(x++, y++);
+        check("fmax(x++,y++) evaluates once", x == 2.0f && y == 3.0f);
+        x = 1.0f; y = 2.0f;
+        (void)fma(x++, y++, z++);
+        check("fma(x++,y++,z++) evaluates once",
+              x == 2.0f && y == 3.0f && z == 4.0f);
+        x = 1.0f; n = 1;
+        (void)ldexp(x++, n++);
+        check("ldexp(x++,n++) evaluates once", x == 2.0f && n == 2);
+        x = 5.0f; y = 2.0f;
+        (void)remquo(x++, y++, &q);
+        check("remquo(x++,y++,&q) evaluates once", x == 6.0f && y == 3.0f);
+    }
+
+    /* --- function-name suppression: (sin) and &sin are the plain
+       double functions, not the macro (7.25p2) --- */
+    {
+        double (*fp)(double) = &sin;
+        double (*fp2)(double) = sin;
+
+        check("(sin)(1.0f) -> double", RT((sin)(1.0f)) == 2);
+        check("(sin) value", close_to((sin)(0.0f), 0.0));
+        check("&sin address type",
+              _Generic(fp, double (*)(double): 1, default: 0));
+        check("sin without call is the double function",
+              _Generic(fp2, double (*)(double): 1, default: 0));
+        check("(fp)(pi/2) value", close_to((fp)(1.5707963), 1.0));
+    }
+
     if (failures) {
         printf("%d tgmath test(s) failed\n", failures);
         return 1;
