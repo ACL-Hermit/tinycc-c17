@@ -123,6 +123,71 @@ _Static_assert(PTRDIFF_MAX == (ptrdiff_t)(((uintmax_t)1
                     << (sizeof(ptrdiff_t) * CHAR_BIT - 1)) - 1), "PTRDIFF_MAX");
 _Static_assert(PTRDIFF_MIN == -PTRDIFF_MAX - 1, "PTRDIFF_MIN");
 
+/* Every limit macro is an integer constant expression and keeps the promoted
+   type required by 7.20.2, so it also works in a _Static_assert.  */
+_Static_assert(TYPE_IS(INT8_MIN, int) && TYPE_IS(INT8_MAX, int), "int8 limits");
+_Static_assert(TYPE_IS(INT16_MAX, int) && TYPE_IS(UINT16_MAX, int), "16 limits");
+_Static_assert(TYPE_IS(INT32_MIN, int), "INT32_MIN is int");
+_Static_assert(TYPE_IS(UINT32_MAX, uint_least32_t), "UINT32_MAX type");
+_Static_assert(TYPE_IS(INT64_MIN, int64_t), "INT64_MIN type");
+_Static_assert(TYPE_IS(UINT64_MAX, uint64_t), "UINT64_MAX type");
+_Static_assert(TYPE_IS(INTPTR_MIN, intptr_t), "INTPTR_MIN type");
+_Static_assert(TYPE_IS(UINTPTR_MAX, uintptr_t), "UINTPTR_MAX type");
+_Static_assert(TYPE_IS(INTMAX_MIN, intmax_t), "INTMAX_MIN type");
+_Static_assert(TYPE_IS(UINTMAX_MAX, uintmax_t), "UINTMAX_MAX type");
+_Static_assert(TYPE_IS(SIZE_MAX, size_t), "SIZE_MAX type");
+_Static_assert(TYPE_IS(PTRDIFF_MAX, ptrdiff_t), "PTRDIFF_MAX type");
+
+/* 7.20.2/7.20.3: every required limit macro must be defined.  */
+#if !defined INT8_MIN || !defined INT64_MAX || !defined UINT64_MAX
+#error "exact-width limits missing"
+#endif
+#if !defined INT_LEAST64_MIN || !defined UINT_LEAST64_MAX
+#error "least-width limits missing"
+#endif
+#if !defined INT_FAST64_MIN || !defined UINT_FAST64_MAX
+#error "fast-width limits missing"
+#endif
+#if !defined INTPTR_MIN || !defined UINTPTR_MAX || !defined INTMAX_MAX
+#error "intptr/intmax limits missing"
+#endif
+#if !defined PTRDIFF_MIN || !defined PTRDIFF_MAX || !defined SIZE_MAX
+#error "ptrdiff/size limits missing"
+#endif
+#if !defined WCHAR_MIN || !defined WCHAR_MAX || !defined WINT_MIN || !defined WINT_MAX
+#error "wchar/wint limits missing"
+#endif
+#if !defined SIG_ATOMIC_MIN || !defined SIG_ATOMIC_MAX
+#error "sig_atomic limits missing"
+#endif
+
+/* 7.8.1: every PRI/SCN macro must exist and be a non-empty string literal
+   prefix (sizeof proves it is not a cast or an arithmetic expression).  */
+#define FMT_OK(m) (sizeof(m) > 1)
+_Static_assert(FMT_OK(PRId8) && FMT_OK(PRIi16) && FMT_OK(PRIu32) &&
+               FMT_OK(PRIo64) && FMT_OK(PRIx64) && FMT_OK(PRIX64), "PRI");
+_Static_assert(FMT_OK(PRIdLEAST8) && FMT_OK(PRIuLEAST64), "PRI least");
+_Static_assert(FMT_OK(PRIdFAST8) && FMT_OK(PRIuFAST64), "PRI fast");
+_Static_assert(FMT_OK(PRIdPTR) && FMT_OK(PRIiPTR) && FMT_OK(PRIuPTR) &&
+               FMT_OK(PRIoPTR) && FMT_OK(PRIxPTR) && FMT_OK(PRIXPTR), "PRI ptr");
+_Static_assert(FMT_OK(PRIdMAX) && FMT_OK(PRIiMAX) && FMT_OK(PRIuMAX) &&
+               FMT_OK(PRIoMAX) && FMT_OK(PRIxMAX) && FMT_OK(PRIXMAX), "PRI max");
+_Static_assert(FMT_OK(SCNd8) && FMT_OK(SCNi8) && FMT_OK(SCNu8) &&
+               FMT_OK(SCNo8) && FMT_OK(SCNx8), "SCN 8");
+_Static_assert(FMT_OK(SCNdLEAST8) && FMT_OK(SCNuLEAST8), "SCN least 8");
+_Static_assert(FMT_OK(SCNdFAST8) && FMT_OK(SCNuFAST8), "SCN fast 8");
+_Static_assert(FMT_OK(SCNd16) && FMT_OK(SCNu32) && FMT_OK(SCNx64), "SCN width");
+_Static_assert(FMT_OK(SCNdPTR) && FMT_OK(SCNiPTR) && FMT_OK(SCNuPTR) &&
+               FMT_OK(SCNoPTR) && FMT_OK(SCNxPTR), "SCN ptr");
+_Static_assert(FMT_OK(SCNdMAX) && FMT_OK(SCNiMAX) && FMT_OK(SCNuMAX) &&
+               FMT_OK(SCNoMAX) && FMT_OK(SCNxMAX), "SCN max");
+/* 8-bit conversions must carry the "hh" modifier, or sscanf stores an int
+   and overwrites adjacent objects.  */
+_Static_assert(sizeof(SCNd8) == 4 && sizeof(SCNu8) == 4 && sizeof(SCNx8) == 4 &&
+               sizeof(SCNi8) == 4 && sizeof(SCNo8) == 4 &&
+               sizeof(SCNdLEAST8) == 4 && sizeof(SCNdFAST8) == 4, "SCN 8 is hhX");
+#undef FMT_OK
+
 int main(void)
 {
     /* Exact-width limits must match the two's complement representation.  */
