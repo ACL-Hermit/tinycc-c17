@@ -1,5 +1,5 @@
 /*
- * ISO C Standard:  7.22  Type-generic math <tgmath.h>
+ * ISO C Standard:  7.25  Type-generic math <tgmath.h>
  */
 
 #ifndef _TGMATH_H
@@ -8,18 +8,30 @@
 #include <math.h>
 
 #ifndef __cplusplus
-#define __tgmath_real(x, F) \
-  _Generic ((x), float: F##f, long double: F##l, default: F)(x)
-#define __tgmath_real_2_1(x, y, F) \
-  _Generic ((x), float: F##f, long double: F##l, default: F)(x, y)
-#define __tgmath_real_2(x, y, F) \
-  _Generic ((x)+(y), float: F##f, long double: F##l, default: F)(x, y)
-#define __tgmath_real_3_2(x, y, z, F) \
-  _Generic ((x)+(y), float: F##f, long double: F##l, default: F)(x, y, z)
-#define __tgmath_real_3(x, y, z, F) \
-  _Generic ((x)+(y)+(z), float: F##f, long double: F##l, default: F)(x, y, z)
+/* Map a generic argument to its corresponding real type.  Integer
+   arguments (and anything else that is not a floating type) select
+   double, as required by 7.25p3.  The value is never used: it only
+   appears in the controlling expression of an outer _Generic.  */
+#define __tgmath_tg(x) \
+  _Generic ((x), float: 0.0f, long double: 0.0L, default: 0.0)
 
-/* Functions defined in both <math.h> and <complex.h> (7.22p4) */
+#define __tgmath_real(x, F) \
+  _Generic (__tgmath_tg(x), float: F##f, long double: F##l, default: F)(x)
+/* y is not a generic parameter (e.g. ldexp, frexp, scalbn, nexttoward) */
+#define __tgmath_real_2_1(x, y, F) \
+  _Generic (__tgmath_tg(x), float: F##f, long double: F##l, default: F)(x, y)
+#define __tgmath_real_2(x, y, F) \
+  _Generic (__tgmath_tg(x) + __tgmath_tg(y), \
+            float: F##f, long double: F##l, default: F)(x, y)
+/* z is not a generic parameter (e.g. remquo) */
+#define __tgmath_real_3_2(x, y, z, F) \
+  _Generic (__tgmath_tg(x) + __tgmath_tg(y), \
+            float: F##f, long double: F##l, default: F)(x, y, z)
+#define __tgmath_real_3(x, y, z, F) \
+  _Generic (__tgmath_tg(x) + __tgmath_tg(y) + __tgmath_tg(z), \
+            float: F##f, long double: F##l, default: F)(x, y, z)
+
+/* Functions defined in both <math.h> and <complex.h> (7.25p4) */
 #define acos(z)          __tgmath_real(z, acos)
 #define asin(z)          __tgmath_real(z, asin)
 #define atan(z)          __tgmath_real(z, atan)
@@ -38,7 +50,7 @@
 #define sqrt(z)          __tgmath_real(z, sqrt)
 #define fabs(z)          __tgmath_real(z, fabs)
 
-/* Functions defined in <math.h> only (7.22p5) */
+/* Functions defined in <math.h> only (7.25p5) */
 #define atan2(x,y)       __tgmath_real_2(x, y, atan2)
 #define cbrt(x)          __tgmath_real(x, cbrt)
 #define ceil(x)          __tgmath_real(x, ceil)
@@ -68,7 +80,8 @@
 #define lround(x)        __tgmath_real(x, lround)
 #define nearbyint(x)     __tgmath_real(x, nearbyint)
 #define nextafter(x,y)   __tgmath_real_2(x, y, nextafter)
-#define nexttoward(x,y)  __tgmath_real_2(x, y, nexttoward)
+/* y is long double for all three variants, so it is not generic (7.25p5) */
+#define nexttoward(x,y)  __tgmath_real_2_1(x, y, nexttoward)
 #define remainder(x,y)   __tgmath_real_2(x, y, remainder)
 #define remquo(x,y,z)    __tgmath_real_3_2(x, y, z, remquo)
 #define rint(x)          __tgmath_real(x, rint)
@@ -78,7 +91,7 @@
 #define tgamma(x)        __tgmath_real(x, tgamma)
 #define trunc(x)         __tgmath_real(x, trunc)
 
-/* Functions defined in <complex.h> only (7.22p6)
+/* Functions defined in <complex.h> only (7.25p6)
 #define carg(z)          __tgmath_cplx_only(z, carg)
 #define cimag(z)         __tgmath_cplx_only(z, cimag)
 #define conj(z)          __tgmath_cplx_only(z, conj)

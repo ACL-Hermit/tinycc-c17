@@ -1,0 +1,270 @@
+/* Test <tgmath.h> type-generic dispatch (C17 7.25) with TCC's own header.
+   Return types are checked statically with _Generic, so the test proves
+   float/double/long double selection even where both have the same
+   precision.  */
+#include <tgmath.h>
+
+#include <stdio.h>
+#include <string.h>
+
+#define IS_FLOAT(x)  _Generic((x), float: 1, default: 0)
+#define IS_DOUBLE(x) _Generic((x), double: 1, default: 0)
+#define IS_LDOUBLE(x) _Generic((x), long double: 1, default: 0)
+/* 1 == float, 2 == double, 3 == long double, 0 == none of them */
+#define RT(x) _Generic((x), float: 1, double: 2, long double: 3, default: 0)
+
+static int failures;
+
+static void check(const char *what, int cond)
+{
+    if (!cond) {
+        printf("FAIL: %s\n", what);
+        ++failures;
+    }
+}
+
+static int close_to(double a, double b)
+{
+    double d = a - b;
+    if (d < 0)
+        d = -d;
+    return d <= 1e-6;
+}
+
+static float f_one = 1.0f;
+static double d_one = 1.0;
+static long double l_one = 1.0L;
+
+int main(void)
+{
+    const float cf = 2.0f;
+    const double cd = 2.0;
+    const long double cl = 2.0L;
+    float f = 2.0f;
+    double d = 2.0;
+    long double l = 2.0L;
+    int i = 3;
+
+    /* --- one generic argument: float / double / long double --- */
+    check("sqrt(f) type", RT(sqrt(f)) == 1);
+    check("sqrt(d) type", RT(sqrt(d)) == 2);
+    check("sqrt(l) type", RT(sqrt(l)) == 3);
+    check("sin(f) type", RT(sin(f)) == 1);
+    check("sin(d) type", RT(sin(d)) == 2);
+    check("sin(l) type", RT(sin(l)) == 3);
+    check("fabs(f) type", RT(fabs(f)) == 1);
+    check("fabs(d) type", RT(fabs(d)) == 2);
+    check("fabs(l) type", RT(fabs(l)) == 3);
+
+    /* --- integer argument selects double (7.25p3) --- */
+    check("sqrt(4) type", RT(sqrt(4)) == 2);
+    check("fabs(4) type", RT(fabs(4)) == 2);
+    check("exp(0) type", RT(exp(0)) == 2);
+    check("sqrt(i) type", RT(sqrt(i)) == 2);
+    check("sqrt('a') type", RT(sqrt('a')) == 2);
+
+    /* --- every integer type selects double (7.25p3) --- */
+    {
+        _Bool b = 1;
+        short s = 4;
+        unsigned int u = 5;
+        long long ll = 6;
+        enum { E = 7 } e = E;
+
+        check("sqrt(_Bool) type", RT(sqrt(b)) == 2);
+        check("sqrt(short) type", RT(sqrt(s)) == 2);
+        check("sqrt(unsigned) type", RT(sqrt(u)) == 2);
+        check("sqrt(long long) type", RT(sqrt(ll)) == 2);
+        check("sqrt(enum) type", RT(sqrt(e)) == 2);
+        check("pow(unsigned,float) type", RT(pow(u, f)) == 2);
+    }
+
+    /* --- const-qualified arguments keep their real type --- */
+    check("sqrt(const float) type", RT(sqrt(cf)) == 1);
+    check("sqrt(const double) type", RT(sqrt(cd)) == 2);
+    check("sqrt(const long double) type", RT(sqrt(cl)) == 3);
+
+    /* --- volatile-qualified arguments keep their real type too --- */
+    {
+        volatile float vf = 2.0f;
+        volatile double vd = 2.0;
+        volatile long double vl = 2.0L;
+
+        check("sqrt(volatile float) type", RT(sqrt(vf)) == 1);
+        check("sqrt(volatile double) type", RT(sqrt(vd)) == 2);
+        check("sqrt(volatile long double) type", RT(sqrt(vl)) == 3);
+        check("sqrt(volatile float) value", close_to((double)sqrt(vf), 1.4142135));
+    }
+
+    /* --- two generic arguments: usual arithmetic conversions of the
+       *mapped* types, so integers promote to double (7.25p3) --- */
+    check("pow(f,f) type", RT(pow(f, f)) == 1);
+    check("pow(d,d) type", RT(pow(d, d)) == 2);
+    check("pow(l,l) type", RT(pow(l, l)) == 3);
+    check("pow(f,d) type", RT(pow(f, d)) == 2);
+    check("pow(d,f) type", RT(pow(d, f)) == 2);
+    check("pow(f,l) type", RT(pow(f, l)) == 3);
+    check("pow(l,f) type", RT(pow(l, f)) == 3);
+    /* the important case: float + int must yield double, not float */
+    check("pow(f,int) type", RT(pow(f, i)) == 2);
+    check("pow(int,f) type", RT(pow(i, f)) == 2);
+    check("pow(d,int) type", RT(pow(d, i)) == 2);
+    check("pow(l,int) type", RT(pow(l, i)) == 3);
+    check("pow(int,int) type", RT(pow(i, i)) == 2);
+    check("atan2(f,int) type", RT(atan2(f, i)) == 2);
+    check("atan2(f,f) type", RT(atan2(f, f)) == 1);
+    check("fmax(f,int) type", RT(fmax(f, i)) == 2);
+    check("fmin(l,int) type", RT(fmin(l, i)) == 3);
+    check("hypot(f,d) type", RT(hypot(f, d)) == 2);
+
+    /* --- three generic arguments --- */
+    check("fma(f,int,int) type", RT(fma(f, i, i)) == 2);
+    check("fma(f,f,f) type", RT(fma(f, f, f)) == 1);
+    check("fma(l,f,int) type", RT(fma(l, f, i)) == 3);
+    check("fma(int,int,int) type", RT(fma(i, i, i)) == 2);
+    check("fma(f,d,l) type", RT(fma(f, d, l)) == 3);
+    check("fma(d,f,f) type", RT(fma(d, f, f)) == 2);
+    check("fma(f,f,int) type", RT(fma(f, f, i)) == 2);
+
+    /* --- non-generic (second/third) parameters --- */
+    {
+        int e = 0;
+        float rf;
+        double rd;
+        long double rl;
+        int qi;
+
+        rf = ldexp(f, 1);
+        rd = ldexp(d, 1);
+        rl = ldexp(l, 1);
+        check("ldexp(f,int) type", RT(rf) == 1);
+        check("ldexp(d,int) type", RT(rd) == 2);
+        check("ldexp(l,int) type", RT(rl) == 3);
+        check("ldexp values", rf == 4.0f && rd == 4.0 && rl == 4.0L);
+
+        check("scalbn(f,int) type", RT(scalbn(f, 1)) == 1);
+        check("scalbln(d,long) type", RT(scalbln(d, 1L)) == 2);
+        check("scalbn(l,int) type", RT(scalbn(l, 1)) == 3);
+
+        check("frexp(f,int*) type", RT(frexp(f, &e)) == 1);
+        e = 0;
+        check("frexp(d,int*) type", RT(frexp(d, &e)) == 2);
+        e = 0;
+        check("frexp(l,int*) type", RT(frexp(l, &e)) == 3);
+
+        check("remquo(f,f,int*) type", RT(remquo(f, f, &qi)) == 1);
+        check("remquo(d,d,int*) type", RT(remquo(d, d, &qi)) == 2);
+        check("remquo(l,l,int*) type", RT(remquo(l, l, &qi)) == 3);
+        /* float + int promotes to double, even though the third argument
+           is not generic (it is an int pointer here) */
+        check("remquo(f,int,int*) type", RT(remquo(f, i, &qi)) == 2);
+
+        /* nexttoward: second argument is always long double and must not
+           take part in the type selection */
+        check("nexttoward(f,l) type", RT(nexttoward(f, cl)) == 1);
+        check("nexttoward(d,l) type", RT(nexttoward(d, cl)) == 2);
+        check("nexttoward(l,l) type", RT(nexttoward(l, cl)) == 3);
+        check("nexttoward(f,int) type", RT(nexttoward(f, i)) == 1);
+        check("nexttoward values",
+              nexttoward(f, 3.0L) > f && nexttoward(d, 3.0L) > d);
+    }
+
+    /* --- bit-field arguments: an integer bit-field selects double --- */
+    {
+        struct { int bf:3; unsigned ubf:2; } s = { 2, 1 };
+
+        check("sqrt(bit-field) type", RT(sqrt(s.bf)) == 2);
+        check("sqrt(unsigned bit-field) type", RT(sqrt(s.ubf)) == 2);
+        check("pow(bit-field,f) type", RT(pow(s.bf, f)) == 2);
+        check("sqrt(bit-field) value", close_to(sqrt(s.bf), 1.4142135));
+    }
+
+    /* --- a parenthesized name is not the macro: this calls the
+       <math.h> double function, so the result is double --- */
+    check("(sqrt)(f) type", RT((sqrt)(f)) == 2);
+    check("(sqrt)(f) value", close_to((sqrt)(f), 1.4142135));
+
+    /* --- complete C17 7.25p5 mapping: every real-only macro resolves --- */
+    {
+        float r1f;
+        long double r1l;
+
+        r1f = cbrt(f); r1f = ceil(f); r1f = erf(f); r1f = erfc(f);
+        r1f = exp2(f); r1f = expm1(f); r1f = floor(f); r1f = lgamma(f);
+        r1f = log10(f); r1f = log1p(f); r1f = log2(f); r1f = logb(f);
+        r1f = nearbyint(f); r1f = rint(f); r1f = round(f);
+        r1f = tgamma(f_one); r1f = trunc(f);
+        r1l = fdim(l, l); r1l = fmod(l, l); r1l = nextafter(l, l);
+        r1l = remainder(l, l); r1l = copysign(l, l);
+        check("7.25p5 unary macros -> float",
+              RT(r1f) == 1);
+        check("7.25p5 binary macros -> long double", RT(r1l) == 3);
+        check("7.25p5 float values",
+              ceil(2.4f) == 3.0f && floor(2.6f) == 2.0f &&
+              trunc(-2.7f) == -2.0f && round(2.5f) == 3.0f &&
+              fmod(7.0f, 2.0f) == 1.0f && cbrt(27.0f) == 3.0f);
+        check("7.25p5 long double values",
+              fmod(7.0L, 2.0L) == 1.0L && remainder(7.0L, 2.0L) == -1.0L &&
+              copysign(2.0L, -1.0L) == -2.0L);
+    }
+
+    /* --- integer return types --- */
+    check("ilogb returns int", _Generic(ilogb(f), int: 1, default: 0));
+    check("ilogb returns int (l)", _Generic(ilogb(l), int: 1, default: 0));
+    check("lrint returns long", _Generic(lrint(f), long: 1, default: 0));
+    check("lrint returns long (l)", _Generic(lrint(l), long: 1, default: 0));
+    check("lround returns long", _Generic(lround(d), long: 1, default: 0));
+    check("llrint returns long long",
+          _Generic(llrint(f), long long: 1, default: 0));
+    check("llround returns long long",
+          _Generic(llround(l), long long: 1, default: 0));
+    check("ilogb value", ilogb(f) == 1 && ilogb(d) == 1 && ilogb(l) == 1);
+    check("lrint value", lrint(f_one) == 1L && lrint(l_one) == 1L);
+    check("llround value",
+          llround(2.5f) == 3LL && llround(2.5L) == 3LL);
+
+    /* --- runtime values --- */
+    check("sqrt value f", close_to((double)sqrt(f), 1.4142135));
+    check("sqrt value d", close_to(sqrt(d), 1.4142135));
+    check("sqrt value l", close_to((double)sqrt(l), 1.4142135));
+    check("sqrt int value", close_to(sqrt(16), 4.0));
+    check("pow value", close_to((double)pow(f, i), 8.0));
+    check("pow mixed value", close_to((double)pow(f, 3), 8.0));
+    check("fabs value", fabs(-2.0f) == 2.0f && fabs(-2.0L) == 2.0L);
+
+    /* --- single evaluation of arguments --- */
+    {
+        float sf = 2.0f;
+        int n = 3;
+        double r = pow(sf, n++);
+        check("pow side effect once", n == 4);
+        check("pow side effect value", r == 8.0);
+    }
+    {
+        int n = 2;
+        float sf = 1.0f;
+        float r = ldexp(sf, n++);
+        check("ldexp side effect once", n == 3);
+        check("ldexp side effect value", r == 4.0f);
+    }
+    {
+        int n = 0;
+        double r = fma(d, 2.0, (double)n++);
+        check("fma side effect once", n == 1);
+        check("fma side effect value", r == 4.0);
+    }
+    {
+        long double ld = 1.0L;
+        int n = 2;
+        long double r = nexttoward(ld, (long double)n++);
+        check("nexttoward side effect once", n == 3);
+        check("nexttoward side effect value", r > ld);
+    }
+
+    if (failures) {
+        printf("%d tgmath test(s) failed\n", failures);
+        return 1;
+    }
+    printf("tgmath ok\n");
+    return 0;
+}

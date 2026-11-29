@@ -93,6 +93,7 @@ FLAGS =
 ifneq (-$(CONFIG_WIN32)-,-yes-)
 22_floating_point.test: FLAGS += -lm
 24_math_library.test: FLAGS += -lm
+163_tgmath.test: FLAGS += -lm
 endif
 
 # These tests run several snippets from the same file one by one
@@ -102,6 +103,8 @@ endif
 158_const_member_assignment.test : FLAGS += -dt
 156_typeof_unqual.test : FLAGS += -Wall -Werror
 156_typeof_unqual.test : GEN = $(GEN-TCC)
+# tests TCC's own <tgmath.h>; also needs -lm after the source file
+163_tgmath.test : GEN = $(GEN-TCC)
 
 GEN-ALWAYS =
 # GEN-ALWAYS += 95_bitfields.expect # does not work
