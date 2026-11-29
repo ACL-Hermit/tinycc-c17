@@ -252,6 +252,17 @@ FILTER = 2>&1 | sed -e 's,$(SRC)/,,g'
 all test tests2.all: $(filter-out $(SKIP),$(TESTS))
 	@$(MAKE) clean --no-print-directory -s
 
+# The C17 conformance suite.  The list of .test targets lives in tests/Makefile
+# and is passed in by 'make test-c17' from there; like 'all' this honours SKIP,
+# so tests that cannot run on this target are not forced.
+test-c17:
+	@test -n "$(C17_TESTS_D)" || \
+	  { echo "error: C17_TESTS_D is empty, run 'make test-c17' from the top"; \
+	    exit 1; }
+	@$(MAKE) --no-print-directory $(filter-out $(SKIP),$(C17_TESTS_D))
+
+.PHONY: test-c17
+
 %.test: %.c %.expect
 	@echo Test: $*...
 	@$(call T1,$<) $(T3)

@@ -81,8 +81,10 @@ C17_TESTS = \
  166_stddef_stdbool
 
 C17_TESTS_D = $(addsuffix .test,$(C17_TESTS))
+# Catch stale/misspelled entries: every name above must have a .c file in
+# tests2.  $(notdir ...) keeps the .c suffix, so strip it with $(basename).
 C17_TESTS_MISSING = $(filter-out \
-  $(notdir $(wildcard $(TOPSRC)/tests/tests2/*.c)),$(C17_TESTS))
+  $(basename $(notdir $(wildcard $(TOPSRC)/tests/tests2/*.c))),$(C17_TESTS))
 
 RUN_TCC = -run $(TOPSRC)/tcc.c $(TCCFLAGS)
 DISAS = objdump -d
@@ -103,12 +105,16 @@ _all : $(TESTS)
 
 # Run the C17 conformance tests only (see C17_TESTS above).  Every test is
 # executed by tests2, which compares against the .expect file, so any single
-# failure makes this target fail as well.
+# failure makes this target fail as well.  The list is handed to tests2, which
+# drops the tests that are not runnable on this target (see SKIP there).
 test-c17:
 	@echo ------------ test-c17 ------------
 	@test -f $(TCC_LOCAL) || \
 	  { echo "error: $(TCC_LOCAL) is not built, run 'make' first"; exit 1; }
-	@$(MAKE) --no-print-directory -C tests2 $(C17_TESTS_D)
+	@test -z "$(C17_TESTS_MISSING)" || \
+	  { echo "error: missing C17 tests: $(C17_TESTS_MISSING)"; exit 1; }
+	@$(MAKE) --no-print-directory -C tests2 test-c17 \
+	  C17_TESTS_D="$(C17_TESTS_D)"
 	@echo ------- ALL C17 TESTS PASSED -------
 
 hello-exe: ../examples/ex1.c
@@ -298,7 +304,7 @@ vla_test-run: vla_test$(EXESUF)
 	@echo ------------ $@ ------------
 	./vla_test$(EXESUF)
 
-.PHONY: abitest vla_test tccb
+.PHONY: abitest vla_test tccb test-c17
 
 asm-c-connect$(EXESUF): asm-c-connect-1.c asm-c-connect-2.c
 	$(TCC) -o $@ $^
