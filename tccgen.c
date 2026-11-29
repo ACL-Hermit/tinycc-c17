@@ -9007,6 +9007,12 @@ static int decl(int l)
                     tcc_error("'_Thread_local' is not allowed on functions");
                 if ((type.t & VT_STATIC) && (l != VT_CONST))
                     tcc_error("function without file scope cannot be static");
+                /* C17 6.7.4p4: 'inline' shall not appear in a
+                   declaration of 'main'.  */
+                if ((type.t & VT_INLINE)
+                    && !strcmp(get_tok_str(v, NULL), "main"))
+                    tcc_error("'inline' shall not appear in a declaration"
+                              " of 'main'");
                 /* if old style function prototype, we accept a
                    declaration list */
                 sym = type.ref;
