@@ -7530,20 +7530,27 @@ again:
         new_scope(&o);
 
         skip('(');
-        /* C11 6.8.5: the first clause may be a declaration, and a
-           static_assert-declaration brings its own trailing ';', so it
-           has to be handled before the regular init-expression path. */
-        while (tok == TOK_STATIC_ASSERT)
-            do_Static_assert();
-        if (tok != ';') {
-            /* c99 for-loop init decl? */
-            if (!decl(VT_JMP)) {
-                /* no, regular for-loop init expr */
-                gexpr();
-                vpop();
+        /* C17 6.8.5p1: the first clause may be a declaration, and
+           static_assert-declaration is a declaration (6.7p1).  It brings
+           its own trailing ';', so consume it here instead of falling
+           through to the init-expression path and its skip(';'). */
+        if (tok == TOK_STATIC_ASSERT) {
+            /* do_Static_assert() eats the declaration's own ';', which is
+               also the clause separator, so the code below must not try to
+               parse the condition as an init-expression or skip ';' again. */
+            while (tok == TOK_STATIC_ASSERT)
+                do_Static_assert();
+        } else {
+            if (tok != ';') {
+                /* c99 for-loop init decl? */
+                if (!decl(VT_JMP)) {
+                    /* no, regular for-loop init expr */
+                    gexpr();
+                    vpop();
+                }
             }
+            skip(';');
         }
-        skip(';');
         a = b = 0;
         c = d = gind();
         if (tok != ';') {
