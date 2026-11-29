@@ -91,7 +91,14 @@
 #define tgamma(x)        __tgmath_real(x, tgamma)
 #define trunc(x)         __tgmath_real(x, trunc)
 
-/* Functions defined in <complex.h> only (7.25p6)
+/* Functions defined in <complex.h> only (7.25p6) are deliberately not
+   provided: TinyCC has no _Complex type in any -std= mode, so it can
+   never satisfy 7.25p6, and defining these macros would only turn
+   carg(z) into a call of a non-existent cargf/cargl.  <complex.h>
+   itself is rejected with a clear #error (see include/complex.h).
+   (__STDC_NO_COMPLEX__ is not usable as a guard here: tccdefs.h defines
+   it only for __STDC_VERSION__ >= 201112L, while the default mode is
+   C99, and the omission is unconditional anyway.)
 #define carg(z)          __tgmath_cplx_only(z, carg)
 #define cimag(z)         __tgmath_cplx_only(z, cimag)
 #define conj(z)          __tgmath_cplx_only(z, conj)

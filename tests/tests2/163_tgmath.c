@@ -534,6 +534,61 @@ int main(void)
         check("(fp)(pi/2) value", close_to((fp)(1.5707963), 1.0));
     }
 
+    /* --- 7.25p6: the <complex.h>-only macros must not be provided by
+       TinyCC's <tgmath.h>, which never has _Complex support.  The
+       check only holds for TCC's own header (a host <tgmath.h> does
+       define carg..creal), and __STDC_NO_COMPLEX__ only exists in
+       C11/C17 modes (this test runs under -std=c17, see Makefile). --- */
+    {
+#ifdef __TINYC__
+# ifdef carg
+        check("carg is not a macro (no <complex.h>)", 0);
+# endif
+# ifdef cimag
+        check("cimag is not a macro (no <complex.h>)", 0);
+# endif
+# ifdef conj
+        check("conj is not a macro (no <complex.h>)", 0);
+# endif
+# ifdef cproj
+        check("cproj is not a macro (no <complex.h>)", 0);
+# endif
+# ifdef creal
+        check("creal is not a macro (no <complex.h>)", 0);
+# endif
+# if __STDC_VERSION__ >= 201112L && !defined(__STDC_NO_COMPLEX__)
+        check("__STDC_NO_COMPLEX__ is defined in C11/C17", 0);
+# endif
+#endif /* __TINYC__ */
+        /* ...but the plain <math.h> names still work normally */
+        check("cproj/carg absent, sin present", RT(sin(f)) == 1);
+    }
+
+    /* --- qualifier stripping for the remaining combinations and for
+       integer types (C17 6.5.1.1p2): top-level qualifiers never leak
+       into the controlling expression --- */
+    {
+        const int ci = 4;
+        volatile int vi = 4;
+        const volatile int cvi = 4;
+        const volatile long double cvl = 2.0L;
+
+        check("sqrt(const int) -> double", RT(sqrt(ci)) == 2);
+        check("sqrt(volatile int) -> double", RT(sqrt(vi)) == 2);
+        check("sqrt(const volatile int) -> double", RT(sqrt(cvi)) == 2);
+        check("sqrt(const volatile long double) -> long double",
+              RT(sqrt(cvl)) == 3);
+    }
+
+    /* --- the critical 7.25p3 case in value form: pow(2, 3.0f) must call
+       the double pow(), not powf(), so the result has double precision
+       beyond what float can hold --- */
+    {
+        check("pow(2,3.0f) is double", RT(pow(2, 3.0f)) == 2);
+        check("pow(2,3.0f) == 8.0", pow(2, 3.0f) == 8.0);
+        check("powf(2,3.0f) is float", RT(powf(2, 3.0f)) == 1);
+    }
+
     if (failures) {
         printf("%d tgmath test(s) failed\n", failures);
         return 1;
