@@ -1,0 +1,2 @@
+In file included from _scratch/bf20/t.c:1:
+/usr/include/stdio.h:34: error: include file 'stddef.h' not found
