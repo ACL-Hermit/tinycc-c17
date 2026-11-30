@@ -5,3 +5,13 @@ stddef/stdbool OK (__STDC_VERSION__ 201112L)
 stdbool OK (__STDC_VERSION__ 199901L)
 --- c99 max_align_t ---
 max_align_t not visible in c99
+--- c89 max_align_t ---
+max_align_t not visible in c89
+--- c89 warning-free ---
+stddef.h/stdbool.h clean in c89
+--- strict ISO namespace ---
+stddef.h strict namespace OK
+--- strict ISO namespace, GNU names ---
+ssize_t/intptr_t/uintptr_t hidden in strict c17
+--- gnu17 namespace ---
+GNU names visible in gnu17

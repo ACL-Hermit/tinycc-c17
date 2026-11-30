@@ -4,11 +4,13 @@
    multiple of its alignment (so arrays of it stay aligned).
    stdbool.h: bool/true/false plus __bool_true_false_are_defined.
 
-   The Makefile rule below drives three modes:
+   The Makefile rule below drives these modes:
      -std=c17                 full test
      -std=c11                 full test
      -std=c99 -DONLY_STDBOOL  <stdbool.h> and the C99 part of <stddef.h>
      -std=c99 -DCHECK_C99_MAX_ALIGN  must FAIL to compile (7.19p2)
+     -std=c89 -DCHECK_C89_MAX_ALIGN  must FAIL to compile (7.19p2)
+     -std=c89 -DCHECK_C89_STDBOOL    <stddef.h>/<stdbool.h> warning-free
      -std=c17 -DCHECK_STRICT_NS  strict ISO namespace probe
      -std=c17 -DCHECK_STRICT_NS -DUSE_GNU_NAMES  must FAIL (no ssize_t etc.)
      -std=gnu17 -DCHECK_STRICT_NS  the GNU names are provided there
@@ -19,6 +21,25 @@
 #ifdef CHECK_C99_MAX_ALIGN
 #include <stddef.h>
 max_align_t c99_max_align_object;
+/* Mode 1b: the same, under -std=c89/-std=c90 (no __STDC_VERSION__ at all).  */
+#elif defined(CHECK_C89_MAX_ALIGN)
+#include <stddef.h>
+max_align_t c89_max_align_object;
+/* Mode 1c: <stddef.h>/<stdbool.h> must be warning-free in C89 mode, in
+   particular no -Wundef diagnostic for the undefined __STDC_VERSION__.  */
+#elif defined(CHECK_C89_STDBOOL)
+#include <stddef.h>
+#include <stdbool.h>
+/* Exercise the <stdbool.h> macros in the preprocessor and in an
+   expression, not just the #include lines: in C89 mode __STDC_VERSION__
+   is undefined, so <stddef.h> must not trip -Wundef (see the header).  */
+#if !true || false || !__bool_true_false_are_defined
+#error "<stdbool.h> macros are unusable in a C89 #if"
+#endif
+int c89_stdbool_probe(void)
+{
+    return (int)(sizeof(size_t) + sizeof(wchar_t)) + true + false;
+}
 /* Mode 2: <stddef.h> namespace in strict ISO mode (C17 7.19p4: the header
    may only declare what the standard specifies; ssize_t, intptr_t,
    uintptr_t and alloca are GNU extensions and belong to <sys/types.h>,
@@ -208,6 +229,27 @@ _Static_assert(sizeof(offsetof_bound)
                == (offsetof(struct offset_outer, sub.arr[2]) + 1) * sizeof(int),
                "offsetof is an integer constant expression");
 
+/* 6.7.5p6/7.19p2: _Alignas(max_align_t) is valid on objects of every
+   scalar type and gives each of them max_align_t's alignment.  */
+struct alignas_scalars {
+    _Alignas(max_align_t) _Bool m_bool;
+    _Alignas(max_align_t) char m_char;
+    _Alignas(max_align_t) short m_short;
+    _Alignas(max_align_t) int m_int;
+    _Alignas(max_align_t) long m_long;
+    _Alignas(max_align_t) long long m_ll;
+    _Alignas(max_align_t) float m_float;
+    _Alignas(max_align_t) double m_double;
+    _Alignas(max_align_t) long double m_ld;
+    _Alignas(max_align_t) void *m_ptr;
+    _Alignas(max_align_t) int (*m_fn)(void);
+    _Alignas(max_align_t) size_t m_size;
+    _Alignas(max_align_t) ptrdiff_t m_diff;
+    _Alignas(max_align_t) wchar_t m_wchar;
+};
+_Static_assert(_Alignof(struct alignas_scalars) >= _Alignof(max_align_t),
+               "_Alignas(max_align_t) on every scalar type");
+
 /* _Alignas(max_align_t) is valid on an object declaration at file scope.  */
 _Alignas(max_align_t) static char file_scope_aligned[2 * sizeof(max_align_t)];
 
@@ -318,6 +360,22 @@ int main(void)
         check("pointer round trip", u->p == buf);
         check("array step keeps alignment",
               aligned_for(p + 1, _Alignof(max_align_t)));
+    }
+    /* Every _Alignas(max_align_t) member sits at a max_align_t boundary.  */
+    {
+        const size_t a = _Alignof(max_align_t);
+        check("_Alignas(max_align_t) _Bool member",
+              offsetof(struct alignas_scalars, m_bool) % a == 0);
+        check("_Alignas(max_align_t) double member",
+              offsetof(struct alignas_scalars, m_double) % a == 0);
+        check("_Alignas(max_align_t) long double member",
+              offsetof(struct alignas_scalars, m_ld) % a == 0);
+        check("_Alignas(max_align_t) pointer member",
+              offsetof(struct alignas_scalars, m_ptr) % a == 0);
+        check("_Alignas(max_align_t) function pointer member",
+              offsetof(struct alignas_scalars, m_fn) % a == 0);
+        check("sizeof(struct alignas_scalars) keeps alignment",
+              sizeof(struct alignas_scalars) % a == 0);
     }
 #endif
 

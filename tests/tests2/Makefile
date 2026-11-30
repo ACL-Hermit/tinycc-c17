@@ -243,7 +243,35 @@ endif
 	  echo "max_align_t visible in c99"; rm -f $*.exe $*.o; exit 1; \
 	else \
 	  echo "max_align_t not visible in c99"; rm -f $*.exe $*.o; \
-	fi; }
+	fi && \
+	echo "--- c89 max_align_t ---" && \
+	if $(TCC) -std=c89 -DCHECK_C89_MAX_ALIGN -c $1 -o $*.o 2>/dev/null; then \
+	  echo "max_align_t visible in c89"; rm -f $*.exe $*.o; exit 1; \
+	else \
+	  echo "max_align_t not visible in c89"; rm -f $*.exe $*.o; \
+	fi && \
+	echo "--- c89 warning-free ---" && \
+	if $(TCC) -std=c89 -Wall -Werror -DCHECK_C89_STDBOOL -c $1 \
+	     -o $*.o 2>/dev/null; then \
+	  echo "stddef.h/stdbool.h clean in c89"; rm -f $*.o; \
+	else \
+	  echo "stddef.h/stdbool.h warn in c89"; rm -f $*.o; exit 1; \
+	fi && \
+	echo "--- strict ISO namespace ---" && \
+	$(TCC) -std=c17 -DCHECK_STRICT_NS -c $1 -o $*.o \
+	  && echo "stddef.h strict namespace OK" && rm -f $*.o && \
+	echo "--- strict ISO namespace, GNU names ---" && \
+	if $(TCC) -std=c17 -DCHECK_STRICT_NS -DUSE_GNU_NAMES -c $1 \
+	     -o $*.o 2>/dev/null; then \
+	  echo "ssize_t/intptr_t/uintptr_t visible in strict c17"; \
+	  rm -f $*.o; exit 1; \
+	else \
+	  echo "ssize_t/intptr_t/uintptr_t hidden in strict c17"; \
+	  rm -f $*.o; \
+	fi && \
+	echo "--- gnu17 namespace ---" && \
+	$(TCC) -std=gnu17 -DCHECK_STRICT_NS -c $1 -o $*.o \
+	  && echo "GNU names visible in gnu17" && rm -f $*.o; }
 
 166_stddef_stdbool.test: GEN = $(GEN-TCC)
 
