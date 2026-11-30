@@ -1,0 +1,1 @@
+_Thread_local int arr[_Thread_local];
