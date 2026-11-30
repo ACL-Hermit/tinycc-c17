@@ -72,6 +72,12 @@ endif
 # C17 conformance tests (see the c17-* commits).  All of them live in
 # tests2; keep this list in sync with the tests added there.
 C17_TESTS = \
+ 150_return_qualifiers \
+ 151_atomic_header \
+ 152_designator_chain \
+ 153_large_struct_args \
+ 156_typeof_unqual \
+ 158_const_member_assignment \
  159_std_c17 \
  161_compound_literal \
  162_inline \
