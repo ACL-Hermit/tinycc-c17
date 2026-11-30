@@ -1,0 +1,1 @@
+sizeof(_Noreturn int);
