@@ -9,6 +9,9 @@
      -std=c11                 full test
      -std=c99 -DONLY_STDBOOL  <stdbool.h> and the C99 part of <stddef.h>
      -std=c99 -DCHECK_C99_MAX_ALIGN  must FAIL to compile (7.19p2)
+     -std=c17 -DCHECK_STRICT_NS  strict ISO namespace probe
+     -std=c17 -DCHECK_STRICT_NS -DUSE_GNU_NAMES  must FAIL (no ssize_t etc.)
+     -std=gnu17 -DCHECK_STRICT_NS  the GNU names are provided there
 */
 
 /* Mode 1: compile-only probe.  max_align_t is a C11 addition, so this
@@ -16,6 +19,35 @@
 #ifdef CHECK_C99_MAX_ALIGN
 #include <stddef.h>
 max_align_t c99_max_align_object;
+/* Mode 2: <stddef.h> namespace in strict ISO mode (C17 7.19p4: the header
+   may only declare what the standard specifies; ssize_t, intptr_t,
+   uintptr_t and alloca are GNU extensions and belong to <sys/types.h>,
+   <stdint.h> and <alloca.h> instead).  */
+#elif defined(CHECK_STRICT_NS)
+#include <stddef.h>
+#ifdef __STRICT_ANSI__
+#ifdef alloca
+#error "alloca leaked from <stddef.h> in strict ISO mode"
+#endif
+#ifdef USE_GNU_NAMES
+/* Must not compile: these names are not in the C17 namespace of stddef.h. */
+typedef ssize_t ns_ssize;
+typedef intptr_t ns_intptr;
+typedef uintptr_t ns_uintptr;
+int ns_probe(void) { return (int)(sizeof(ns_ssize) + sizeof(ns_intptr)
+                                    + sizeof(ns_uintptr)); }
+#else
+/* Only the standard names are available. */
+int ns_probe(void) { return (int)(sizeof(size_t) + sizeof(ptrdiff_t)
+                                    + sizeof(wchar_t)); }
+#endif
+#else /* GNU mode: the extended names are part of the namespace. */
+typedef ssize_t ns_ssize;
+typedef intptr_t ns_intptr;
+typedef uintptr_t ns_uintptr;
+int ns_probe(void) { return (int)(sizeof(ns_ssize) + sizeof(ns_intptr)
+                                    + sizeof(ns_uintptr)); }
+#endif
 #else /* !CHECK_C99_MAX_ALIGN */
 
 /* <stdbool.h> is C99, so the whole boolean part also runs under -std=c99;
@@ -96,6 +128,9 @@ _Static_assert((bool)0 == 0 && (bool)1 == 1, "bool conversions");
 _Static_assert((bool)0.5 == 1, "any nonzero value converts to 1");
 _Static_assert((bool)2 == 1 && (bool)-1 == 1, "integer to bool is 0/1");
 _Static_assert(sizeof(true + true) == sizeof(int), "bool promotes to int");
+/* 7.18p3: true/false are int constants, so sizeof(true) is sizeof(int),
+   not sizeof(_Bool) (unlike C++).  */
+_Static_assert(sizeof(true) == sizeof(int), "sizeof(true) == sizeof(int)");
 /* 7.18p3: true and false have type int, not _Bool.  */
 _Static_assert(_Generic(true, int: 1, default: 0), "true has type int");
 _Static_assert(_Generic(false, int: 1, default: 0), "false has type int");
@@ -118,6 +153,8 @@ _Static_assert(_Alignof(max_align_t) >= _Alignof(long double), "align long doubl
 _Static_assert(_Alignof(max_align_t) >= _Alignof(enum align_probe), "align enum");
 _Static_assert(_Alignof(max_align_t) >= _Alignof(void *), "align void *");
 _Static_assert(_Alignof(max_align_t) >= _Alignof(char *), "align char *");
+_Static_assert(_Alignof(max_align_t) >= _Alignof(double *), "align double *");
+_Static_assert(_Alignof(max_align_t) >= _Alignof(const void *), "align const void *");
 _Static_assert(_Alignof(max_align_t) >= _Alignof(int (*)(void)), "align fn ptr");
 _Static_assert(_Alignof(max_align_t) >= _Alignof(size_t), "align size_t");
 _Static_assert(_Alignof(max_align_t) >= _Alignof(ptrdiff_t), "align ptrdiff_t");
@@ -194,6 +231,28 @@ int main(void)
 {
     bool b;
 
+    /* 7.18p3 in the preprocessor: true/false/__bool_true_false_are_defined
+       are integer constant expressions usable in #if.  */
+#if true && !false && (__bool_true_false_are_defined == 1)
+    check("true/false usable in #if", 1);
+#else
+    check("true/false usable in #if", 0);
+#endif
+
+    /* 7.18p3: true and false have type int (constants 1 and 0).  */
+    check("_Generic(true) is int", _Generic(true, int: 1, default: 0) == 1);
+    check("_Generic(false) is int", _Generic(false, int: 1, default: 0) == 1);
+    check("_Generic((bool)2) is _Bool",
+          _Generic((bool)2, _Bool: 1, default: 0) == 1);
+    /* 6.3.1.2: only the low byte being zero must not make the value false. */
+    check("bool 256 is true", (bool)256 == 1);
+    check("bool -256 is true", (bool)-256 == 1);
+    {
+        int obj = 0;
+        void *p = &obj;
+        check("bool of non-null pointer is true", (bool)p == 1);
+    }
+
     /* Runtime conversions follow 6.3.1.2: 0 becomes false, anything
        else becomes true.  */
     b = 0;
@@ -231,6 +290,8 @@ int main(void)
     {
         _Alignas(max_align_t) char buf[2 * sizeof(max_align_t)];
         max_align_t obj;
+        static max_align_t static_obj;
+        max_align_t stack_obj;
         max_align_t *p = (max_align_t *)buf;
         union any_scalar *u = (union any_scalar *)buf;
         check("_Alignas(max_align_t) storage aligned",
@@ -241,6 +302,12 @@ int main(void)
               aligned_for(&obj, _Alignof(max_align_t)));
         check("alignof(max_align_t) covers long double",
               _Alignof(max_align_t) >= _Alignof(long double));
+        check("static max_align_t object aligned",
+              ((uintptr_t)&static_obj % _Alignof(max_align_t)) == 0);
+        check("stack max_align_t object aligned",
+              ((uintptr_t)&stack_obj % _Alignof(max_align_t)) == 0);
+        check("file-scope _Alignas(max_align_t) via uintptr_t",
+              ((uintptr_t)file_scope_aligned % _Alignof(max_align_t)) == 0);
         check("union of scalars fits in max_align_t storage",
               sizeof(union any_scalar) <= sizeof(buf));
         u->ld = 1.5L;
