@@ -4974,7 +4974,9 @@ static int parse_btype(CType *type, AttributeDef *ad, int ignore_label)
             goto basic_type;
         case TOK_COMPLEX:
             /* C11/C17 6.10.8.3: __STDC_NO_COMPLEX__ is defined whenever
-               this is an error (include/tccdefs.h), but only from C11 on. */
+               this is an error (include/tccdefs.h), but only from C11 on;
+               in C89/C99 mode the macro does not exist, so do not claim it
+               does in the diagnostic. */
             tcc_error("_Complex is not supported by TinyCC"
                       " (C11/C17: __STDC_NO_COMPLEX__ is defined)");
         case TOK_IMAGINARY:
