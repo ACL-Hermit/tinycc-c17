@@ -4973,9 +4973,13 @@ static int parse_btype(CType *type, AttributeDef *ad, int ignore_label)
             u = VT_BOOL;
             goto basic_type;
         case TOK_COMPLEX:
-            tcc_error("_Complex is not supported (__STDC_NO_COMPLEX__)");
+            /* C11/C17 6.10.8.3: __STDC_NO_COMPLEX__ is defined whenever
+               this is an error (include/tccdefs.h), but only from C11 on. */
+            tcc_error("_Complex is not supported by TinyCC"
+                      " (C11/C17: __STDC_NO_COMPLEX__ is defined)");
         case TOK_IMAGINARY:
-            tcc_error("_Imaginary is not supported (__STDC_NO_COMPLEX__)");
+            tcc_error("_Imaginary is not supported by TinyCC"
+                      " (C11/C17: __STDC_NO_COMPLEX__ is defined)");
         case TOK_FLOAT:
             u = VT_FLOAT;
             goto basic_type;
