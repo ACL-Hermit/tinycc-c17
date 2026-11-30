@@ -7542,9 +7542,11 @@ again:
         if (tok == TOK_STATIC_ASSERT) {
             /* do_Static_assert() eats the declaration's own ';', which is
                also the clause separator, so the code below must not try to
-               parse the condition as an init-expression or skip ';' again. */
-            while (tok == TOK_STATIC_ASSERT)
-                do_Static_assert();
+               parse the condition as an init-expression or skip ';' again.
+               Only one declaration is allowed here (6.8.5p1): a second
+               _Static_assert would be the condition, which is not an
+               expression, so let the expression parser diagnose it. */
+            do_Static_assert();
         } else {
             if (tok != ';') {
                 /* c99 for-loop init decl? */
