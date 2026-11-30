@@ -94,11 +94,18 @@ The C11 features that C17 inherits, as they exist in this tree:
 
 ## 3. Headers
 
+`<stdint.h>` and `<inttypes.h>` are **not** bundled: they come from the
+system libc (glibc, musl, BSD, …), which builds them on the
+compiler-provided macros described below.  The only in-tree copies are
+`win32/include/stdint.h`/`inttypes.h`, used by the Windows target.
+`tests/tests2/165_stdint_inttypes.c` pins the widths, limits and `PRI*`/
+`SCN*` macros of whichever header the target provides.
+
 Bundled in `include/`: `stdalign.h`, `stdnoreturn.h`, `stdatomic.h`,
 `stdbool.h`, `stddef.h` (`max_align_t` only for `__STDC_VERSION__ >=
-201112L`), `stdint.h`, `inttypes.h`, `float.h`, `limits.h`, `tgmath.h`,
-`stdarg.h`/`varargs.h`, and `complex.h` (a guard that `#error`s, see
-below).  Hosted runtime headers (`<stdio.h>`, `<stdlib.h>`, `<string.h>`,
+201112L`), `float.h`, `limits.h`, `tgmath.h`, `stdarg.h`/`varargs.h`,
+and `complex.h` (a guard that `#error`s, see below).  Hosted runtime
+headers (`<stdio.h>`, `<stdlib.h>`, `<string.h>`,
 `<threads.h>`, the `mbrtoc16`/`c16rtomb`/`mbrtoc32`/`c32rtomb` family of
 `<uchar.h>`, …) are taken from the system libc; TCC does not ship its own.
 
