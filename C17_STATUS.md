@@ -48,8 +48,9 @@ is the existing `-Wall -Werror` regression test, and
 `tests/tests2/Makefile`) re-compiles one program once per spelling above
 and checks both `__STDC_VERSION__` and whether GNU extensions are live.
 
-Debug info follows the revision too: `tccdbg.c` emits `DW_LANG_C11` for
-any `cversion >= 201112`.
+Debug info follows the revision too: `tccdbg.c` emits `DW_LANG_C17` for
+`cversion >= 201710`, `DW_LANG_C11` for `>= 201112`, and `DW_LANG_C99`
+otherwise.
 
 ## 2. Language features
 
@@ -192,6 +193,13 @@ The C17 suite is listed in `tests/Makefile` (`C17_TESTS`) and must stay in
 sync with `tests/tests2/`; the target fails loudly if a listed test has
 no `.c` file:
 
+- `150_return_qualifiers`, `152_designator_chain`,
+  `153_large_struct_args`, `158_const_member_assignment` — inherited C99
+  features that the C17 series regressed-tests (qualified return types,
+  nested designators, large struct argument ABI, assignment to const
+  members).
+- `151_atomic_header`, `171_atomic_qualifiers` — `<stdatomic.h>` names
+  and `_Atomic` qualifier/specifier behaviour.
 - `159_std_c17` — `-std=` spellings, `__STDC_VERSION__`, strict vs. GNU
   mode, last-option-wins.
 - `161_compound_literal`, `162_inline` (two-file linkage test),
