@@ -115,50 +115,53 @@ typedef struct {
     ({ __typeof__ ((void)0, *(ptr)) __val = (val);                      \
        __atomic_store((ptr), &__val, (order)); })
 #define atomic_store_explicit(object, desired, order)                     \
-    ({ __typeof__ (object) ptr = (object);                                \
-       __typeof__ (*ptr) tmp = (desired);                                 \
-       __atomic_store (ptr, &tmp, (order));                               \
+    ({ __typeof__ (object) __atomic_ptr = (object);                       \
+       __typeof__ (*__atomic_ptr) __atomic_val = (desired);               \
+       __atomic_store (__atomic_ptr, &__atomic_val, (order));             \
     })
 #define atomic_store(object, desired)                                     \
      atomic_store_explicit (object, desired, __ATOMIC_SEQ_CST)
 
 #define __atomic_load_n(ptr, order)                                       \
-    ({ typeof(*(ptr)) __val;                                              \
-       __atomic_load((ptr), &__val, (order));                             \
-       __val; })
+    ({ typeof(*(ptr)) __atomic_ret;                                       \
+       __atomic_load((ptr), &__atomic_ret, (order));                      \
+       __atomic_ret; })
 #define atomic_load_explicit(object, order)                               \
-    ({ __typeof__ (object) ptr = (object);                                \
-       __typeof__ ((void)0,*ptr) tmp;                                             \
-       __atomic_load (ptr, &tmp, (order));                                \
-       tmp;                                                               \
+    ({ __typeof__ (object) __atomic_ptr = (object);                       \
+       __typeof__ ((void)0,*__atomic_ptr) __atomic_ret;                   \
+       __atomic_load (__atomic_ptr, &__atomic_ret, (order));              \
+       __atomic_ret;                                                      \
     })
 #define atomic_load(object) atomic_load_explicit (object, __ATOMIC_SEQ_CST)
 
 #define atomic_exchange_explicit(object, desired, order)                  \
-    ({ __typeof__ (object) ptr = (object);                                \
-       __typeof__ (*ptr) val = (desired);                                 \
-       __typeof__ (*ptr) tmp;                                             \
-       __atomic_exchange (ptr, &val, &tmp, (order));                      \
-       tmp;                                                               \
+    ({ __typeof__ (object) __atomic_ptr = (object);                       \
+       __typeof__ (*__atomic_ptr) __atomic_val = (desired);               \
+       __typeof__ (*__atomic_ptr) __atomic_ret;                           \
+       __atomic_exchange (__atomic_ptr, &__atomic_val, &__atomic_ret,     \
+                          (order));                                       \
+       __atomic_ret;                                                      \
     })
 #define atomic_exchange(object, desired)                                  \
   atomic_exchange_explicit (object, desired, __ATOMIC_SEQ_CST)
 #define __atomic_compare_exchange_n(ptr, expected, desired, weak, success, failure) \
-    ({ typeof(*(ptr)) __desired = (desired);                              \
-       __atomic_compare_exchange((ptr), (expected), &__desired,          \
+    ({ typeof(*(ptr)) __atomic_desired = (desired);                       \
+       __atomic_compare_exchange((ptr), (expected), &__atomic_desired,    \
          (weak), (success), (failure)); })
 #define atomic_compare_exchange_strong_explicit(object, expected, desired, success, failure) \
-    ({ __typeof__ (object) ptr = (object);                                \
-       __typeof__ (*ptr) tmp = desired;                                   \
-       __atomic_compare_exchange(ptr, expected, &tmp, 0, success, failure); \
+    ({ __typeof__ (object) __atomic_ptr = (object);                       \
+       __typeof__ (*__atomic_ptr) __atomic_val = (desired);               \
+       __atomic_compare_exchange(__atomic_ptr, (expected), &__atomic_val, \
+                                 0, (success), (failure));                \
     })
 #define atomic_compare_exchange_strong(object, expected, desired)         \
     atomic_compare_exchange_strong_explicit (object, expected, desired,   \
                                              __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)
 #define atomic_compare_exchange_weak_explicit(object, expected, desired, success, failure) \
-    ({ __typeof__ (object) ptr = (object);                                \
-       __typeof__ (*ptr) tmp = desired;                                   \
-       __atomic_compare_exchange(ptr, expected, &tmp, 1, success, failure); \
+    ({ __typeof__ (object) __atomic_ptr = (object);                       \
+       __typeof__ (*__atomic_ptr) __atomic_val = (desired);               \
+       __atomic_compare_exchange(__atomic_ptr, (expected), &__atomic_val, \
+                                 1, (success), (failure));                \
     })
 #define atomic_compare_exchange_weak(object, expected, desired)           \
     atomic_compare_exchange_weak_explicit (object, expected, desired,     \
