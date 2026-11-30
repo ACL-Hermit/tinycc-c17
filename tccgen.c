@@ -5355,7 +5355,22 @@ static int post_type(CType *type, AttributeDef *ad, int storage, int td)
             }
             break;
 
-	} else if (tok != ']') {
+	} else {
+            /* C11 6.7.6.2p1/p3: type qualifiers and 'static' are only
+               permitted in the outermost array declarator of a function
+               parameter.  Everything else ("int a[2][restrict 3]",
+               "int (*p)[const 3]", "int x[restrict 4];") is a
+               constraint violation.  */
+            switch (tok) {
+            case TOK_CONST1: case TOK_CONST2: case TOK_CONST3:
+            case TOK_VOLATILE1: case TOK_VOLATILE2: case TOK_VOLATILE3:
+            case TOK_RESTRICT1: case TOK_RESTRICT2: case TOK_RESTRICT3:
+            case TOK__Atomic: case TOK_STATIC:
+                tcc_error("static or type qualifiers in non-parameter"
+                          " array declarator");
+            }
+        }
+        if (tok != ']') {
             if (!local_stack || (storage & VT_STATIC))
                 vpushi(expr_const());
             else {
