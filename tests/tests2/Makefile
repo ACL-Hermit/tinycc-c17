@@ -177,28 +177,40 @@ ifeq (-$(CONFIG_WIN32)-,-yes-)
 146_tls_extern.test : CC=$(TCC)
 endif
 
-# Check the -std= selection of __STDC_VERSION__; one run per spelling
+# Check the -std= selection of __STDC_VERSION__ and __STRICT_ANSI__; one run
+# per spelling.  Strict ISO spellings must define __STRICT_ANSI__, the default
+# and the gnu spellings must not; STRICT tells the test which is expected.
 159_std_c17.test: T1 = \
 	{ for M in default c99 gnu99 iso9899:1999 c11 gnu11 iso9899:2011 \
 	         c17 gnu17 c18 gnu18 iso9899:2017 iso9899:2018; do \
 	  case $$M in \
-	    default) F=; E=199901;; \
-	    c99|gnu99|iso9899:1999) F=-std=$$M; E=199901;; \
-	    c11|gnu11|iso9899:2011) F=-std=$$M; E=201112;; \
-	    *) F=-std=$$M; E=201710;; \
+	    default) F=; S=0;; \
+	    gnu*) F=-std=$$M; S=0;; \
+	    *) F=-std=$$M; S=1;; \
 	  esac; \
-	  $(TCC) $$F -DEXPECT=$${E} -DMODE=$$M $1 -o $*.exe && ./$*.exe || exit 1; \
+	  case $$M in \
+	    default|c99|gnu99|iso9899:1999) E=199901;; \
+	    c11|gnu11|iso9899:2011) E=201112;; \
+	    *) E=201710;; \
+	  esac; \
+	  $(TCC) $$F -DEXPECT=$${E} -DSTRICT=$${S} -DMODE=$$M $1 \
+	    -o $*.exe && ./$*.exe || exit 1; \
 	done && \
 	for P in "c17 c99" "c17 c11" "c11 c17" "gnu17 gnu11" \
-	         "iso9899:2017 iso9899:1999" "c17 c17" "c99 gnu17"; do \
+	         "iso9899:2017 iso9899:1999" "c17 c17" "c99 gnu17" \
+	         "c17 gnu99" "c11 gnu17" "gnu17 c17" "gnu99 c11"; do \
 	  set -- $$P; L=$$2; \
 	  case $$L in \
 	    c99|gnu99|iso9899:1999) E=199901;; \
 	    c11|gnu11|iso9899:2011) E=201112;; \
 	    *) E=201710;; \
 	  esac; \
-	  $(TCC) -std=$$1 -std=$$L -DEXPECT=$${E} -DMODE="$$1+$$2" $1 \
-	    -o $*.exe && ./$*.exe || exit 1; \
+	  case $$L in \
+	    gnu*) S=0;; \
+	    *) S=1;; \
+	  esac; \
+	  $(TCC) -std=$$1 -std=$$L -DEXPECT=$${E} -DSTRICT=$${S} \
+	    -DMODE="$$1+$$2" $1 -o $*.exe && ./$*.exe || exit 1; \
 	done && \
 	for M in c11 gnu11 c17 gnu17; do \
 	  printf 'int f(int x){switch(x){case 1 ... 2: return 1;}return 0;}\n' \

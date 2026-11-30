@@ -18,6 +18,10 @@ gnu17+gnu11: __STDC_VERSION__ = 201112L
 iso9899:2017+iso9899:1999: __STDC_VERSION__ = 199901L
 c17+c17: __STDC_VERSION__ = 201710L
 c99+gnu17: __STDC_VERSION__ = 201710L
+c17+gnu99: __STDC_VERSION__ = 199901L
+c11+gnu17: __STDC_VERSION__ = 201710L
+gnu17+c17: __STDC_VERSION__ = 201710L
+gnu99+c11: __STDC_VERSION__ = 201112L
 c11: GNU extensions off
 gnu11: GNU extensions on
 c17: GNU extensions off

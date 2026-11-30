@@ -3802,6 +3802,12 @@ static void tcc_predefs(TCCState *s1, CString *cs, int is_asm)
       putdef(cs, "__STDC__");
       cstr_printf(cs, "#define __STDC_HOSTED__ %d\n", s1->nostdlib ? 0 : 1);
       cstr_printf(cs, "#define __STDC_VERSION__ %dL\n", s1->cversion);
+      /* ISO spellings of -std= (c99, c11, c17, iso9899:2017, ...) select
+         strict ISO mode, the gnu spellings (gnu99, gnu11, gnu17, ...) and
+         the default keep the GNU extensions.  The gnu_ext macro expands to
+         s1->gnu_ext here (TCC_STATE_VAR), so do not write s1->gnu_ext.  */
+      if (!gnu_ext)
+        putdef(cs, "__STRICT_ANSI__");
       cstr_cat(cs,
         /* load more predefs and __builtins */
 #if CONFIG_TCC_PREDEFS

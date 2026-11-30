@@ -14,9 +14,25 @@
 #ifndef MODE
 # error MODE must be defined by the Makefile
 #endif
+#ifndef STRICT
+# error STRICT must be defined by the Makefile
+#endif
 
 #if __STDC_VERSION__ != EXPECT
 # error unexpected __STDC_VERSION__
+#endif
+
+/* ISO spellings select strict ISO mode and define __STRICT_ANSI__
+   (6.10.8.1); the gnu spellings and the default keep GNU extensions
+   and must not define it. */
+#if STRICT
+# ifndef __STRICT_ANSI__
+#  error __STRICT_ANSI__ must be defined in strict ISO mode
+# endif
+#else
+# ifdef __STRICT_ANSI__
+#  error __STRICT_ANSI__ must not be defined with GNU extensions
+# endif
 #endif
 
 /* ISO/IEC 9899:2018 6.10.8.1: __STDC_VERSION__ is a long integer
