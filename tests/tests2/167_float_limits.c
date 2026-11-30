@@ -32,6 +32,82 @@
    "#include_next <limits.h>" of include/limits.h finds nothing, so the
    freestanding fallback definitions of include/limits.h are what gets
    checked here.  Only #if and _Static_assert are used: there is no libc.  */
+/* 5.2.4.2.2p6: the integer-valued characteristics (FLT_RADIX, *_MANT_DIG,
+   *_DIG, *_MIN_EXP, *_MAX_EXP, *_MIN_10_EXP, *_MAX_10_EXP, DECIMAL_DIG and
+   the *_DECIMAL_DIG/_HAS_SUBNORM additions) are constant expressions that
+   must be usable in #if.  The float-valued ones (FLT_MIN, ...) are not, so
+   they are checked with _Static_assert below.  */
+#if FLT_RADIX != 2
+#error "FLT_RADIX must be 2"
+#endif
+#if !(FLT_MANT_DIG >= 6) || !(DBL_MANT_DIG >= 10) || !(LDBL_MANT_DIG >= 10)
+#error "*_MANT_DIG"
+#endif
+#if !(FLT_DIG >= 6) || !(DBL_DIG >= 10) || !(LDBL_DIG >= 10)
+#error "*_DIG"
+#endif
+#if !(FLT_DECIMAL_DIG >= 6) || !(DBL_DECIMAL_DIG >= 10) || !(LDBL_DECIMAL_DIG >= 10)
+#error "*_DECIMAL_DIG"
+#endif
+#if FLT_DECIMAL_DIG != 9 || DBL_DECIMAL_DIG != 17
+#error "IEEE-754 binary32/binary64 decimal digits"
+#endif
+#if !(DECIMAL_DIG >= LDBL_DECIMAL_DIG) || !(DECIMAL_DIG >= DBL_DECIMAL_DIG)
+#error "DECIMAL_DIG must cover the widest type"
+#endif
+#if !(FLT_MIN_EXP < 0) || !(DBL_MIN_EXP < 0) || !(LDBL_MIN_EXP < 0)
+#error "*_MIN_EXP"
+#endif
+#if !(FLT_MAX_EXP > 0) || !(DBL_MAX_EXP > 0) || !(LDBL_MAX_EXP > 0)
+#error "*_MAX_EXP"
+#endif
+#if !(FLT_MIN_10_EXP < 0) || !(DBL_MIN_10_EXP < 0) || !(LDBL_MIN_10_EXP < 0)
+#error "*_MIN_10_EXP"
+#endif
+#if !(FLT_MAX_10_EXP > 0) || !(DBL_MAX_10_EXP > 0) || !(LDBL_MAX_10_EXP > 0)
+#error "*_MAX_10_EXP"
+#endif
+#if FLT_HAS_SUBNORM != 1 || DBL_HAS_SUBNORM != 1 || LDBL_HAS_SUBNORM != 1
+#error "IEEE targets support subnormals"
+#endif
+#if FLT_EVAL_METHOD != 0 && FLT_EVAL_METHOD != 2
+#error "FLT_EVAL_METHOD"
+#endif
+#if FLT_ROUNDS != 1
+#error "FLT_ROUNDS is round-to-nearest"
+#endif
+
+/* Those same macros have type int; the *_EPSILON/_MIN/_MAX/_TRUE_MIN values
+   have the type of their operand (float/double/long double) and keep it
+   after the usual conversions of the floating constants.  */
+_Static_assert(_Generic(FLT_RADIX, int: 1, default: 0), "FLT_RADIX is int");
+_Static_assert(_Generic(FLT_MANT_DIG, int: 1, default: 0), "FLT_MANT_DIG is int");
+_Static_assert(_Generic(DBL_MAX_10_EXP, int: 1, default: 0), "DBL_MAX_10_EXP is int");
+_Static_assert(_Generic(LDBL_MIN_EXP, int: 1, default: 0), "LDBL_MIN_EXP is int");
+_Static_assert(_Generic(DECIMAL_DIG, int: 1, default: 0), "DECIMAL_DIG is int");
+_Static_assert(_Generic(FLT_DECIMAL_DIG, int: 1, default: 0), "FLT_DECIMAL_DIG is int");
+_Static_assert(_Generic(FLT_HAS_SUBNORM, int: 1, default: 0), "FLT_HAS_SUBNORM is int");
+_Static_assert(_Generic(FLT_MIN, float: 1, default: 0), "FLT_MIN is float");
+_Static_assert(_Generic(FLT_TRUE_MIN, float: 1, default: 0), "FLT_TRUE_MIN is float");
+_Static_assert(_Generic(DBL_MAX, double: 1, default: 0), "DBL_MAX is double");
+_Static_assert(_Generic(DBL_TRUE_MIN, double: 1, default: 0), "DBL_TRUE_MIN is double");
+_Static_assert(_Generic(LDBL_MAX, long double: 1, default: 0), "LDBL_MAX is long double");
+_Static_assert(_Generic(LDBL_TRUE_MIN, long double: 1, default: 0),
+               "LDBL_TRUE_MIN is long double");
+
+/* 5.2.4.2.2: relations between the characteristics that hold for every
+   supported type, checked without assuming a particular LDBL format.  */
+_Static_assert(FLT_MANT_DIG < DBL_MANT_DIG, "float < double precision");
+_Static_assert(LDBL_MANT_DIG >= DBL_MANT_DIG, "long double >= double precision");
+_Static_assert(FLT_MIN_EXP > DBL_MIN_EXP, "double range at least as large");
+_Static_assert(FLT_MAX_EXP < DBL_MAX_EXP, "float exponent < double exponent");
+_Static_assert(LDBL_MAX_EXP >= DBL_MAX_EXP, "long double exponent >= double");
+_Static_assert(DBL_MAX_10_EXP >= 37, "double covers ~1e38");
+_Static_assert(LDBL_MAX_10_EXP >= 37, "long double covers ~1e38");
+_Static_assert(FLT_DECIMAL_DIG > FLT_DIG, "round-trip digits exceed DIG");
+_Static_assert(DBL_DECIMAL_DIG > DBL_DIG, "round-trip digits exceed DIG");
+_Static_assert(LDBL_DECIMAL_DIG > LDBL_DIG, "round-trip digits exceed DIG");
+
 #ifdef FALLBACK_ONLY
 
 _Static_assert(CHAR_BIT == 8, "CHAR_BIT");
