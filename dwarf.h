@@ -737,6 +737,7 @@ enum
     DW_LANG_Fortran08 = 0x0023,	     /* ISO/IEC 1539-1:2010 */
     DW_LANG_RenderScript = 0x0024,   /* RenderScript Kernal Language */
     DW_LANG_BLISS = 0x0025,	     /* BLISS */
+    DW_LANG_C17 = 0x002c,	     /* ISO C:2017 */
 
     DW_LANG_lo_user = 0x8000,
     DW_LANG_Mips_Assembler = 0x8001, /* Assembler */

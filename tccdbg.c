@@ -1199,7 +1199,11 @@ ST_FUNC void tcc_debug_start(TCCState *s1)
 
             dwarf_data1(dwarf_info_section, DWARF_ABBREV_COMPILE_UNIT);
             dwarf_strp(dwarf_info_section, "tcc " TCC_VERSION);
-            dwarf_data1(dwarf_info_section, s1->cversion >= 201112 ? DW_LANG_C11 : DW_LANG_C99);
+            /* DWARF 5 language code: report the dialect picked by -std=
+               (C17 is the default source dialect of this compiler).  */
+            dwarf_data1(dwarf_info_section,
+                        s1->cversion >= 201710 ? DW_LANG_C17 :
+                        s1->cversion >= 201112 ? DW_LANG_C11 : DW_LANG_C99);
             dwarf_line_strp(dwarf_info_section, filename);
             dwarf_line_strp(dwarf_info_section, buf);
             dwarf_reloc(dwarf_info_section, section_sym, R_DATA_PTR);
