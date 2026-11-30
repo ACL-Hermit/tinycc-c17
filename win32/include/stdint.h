@@ -205,16 +205,21 @@ typedef unsigned   uintptr_t;
 	The trick used here is from Clive D W Feather.
 */
 
-#define INT8_C(val) (INT_LEAST8_MAX-INT_LEAST8_MAX+(val))
-#define INT16_C(val) (INT_LEAST16_MAX-INT_LEAST16_MAX+(val))
-#define INT32_C(val) (INT_LEAST32_MAX-INT_LEAST32_MAX+(val))
-/*  The 'trick' doesn't work in C89 for long long because, without
-    suffix, (val) will be evaluated as int, not intmax_t */
-#define INT64_C(val) val##LL
+/*  C17 7.20.4.1: the expansion need not have the type of the
+    corresponding integer type, only the *promoted* type, so an
+    unsuffixed literal is already correct for every type narrower
+    than int (it promotes to int, and so does int_least8_t/16_t).
+    UINT32_C needs the U suffix because uint_least32_t is unsigned
+    int and does not promote; the "MAX-MAX+(val)" trick would make
+    UINT32_C(4000000000) a long long instead.  */
+#define INT8_C(val)  val
+#define INT16_C(val) val
+#define INT32_C(val) val
+#define INT64_C(val)  val##LL
 
-#define UINT8_C(val) (UINT_LEAST8_MAX-UINT_LEAST8_MAX+(val))
-#define UINT16_C(val) (UINT_LEAST16_MAX-UINT_LEAST16_MAX+(val))
-#define UINT32_C(val) (UINT_LEAST32_MAX-UINT_LEAST32_MAX+(val))
+#define UINT8_C(val)  val
+#define UINT16_C(val) val
+#define UINT32_C(val) val##U
 #define UINT64_C(val) val##ULL
 
 /* 7.18.4.2  Macros for greatest-width integer constants */
