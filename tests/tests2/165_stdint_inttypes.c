@@ -62,6 +62,46 @@ static void check(const char *what, int cond)
 #if !(INT64_C(1) == 1 && UINT64_C(1) == 1 && INTMAX_C(1) == 1 && UINTMAX_C(1) == 1)
 #error "64-bit constant macros must be usable in #if"
 #endif
+/* A cast such as ((int32_t)7) is not allowed in #if (7.20.2p2), so the
+   following would fail to preprocess if a limit macro carried a cast.
+   Note: the arguments must be plain literals; 7.20.4.1p3 argues with
+   UINT32_C(c) being c ## U, so a macro argument is not expanded before
+   pasting (6.10.3.3) and UINT32_C(UINT32_MAX) would not be portable.  */
+#if !(INT8_C(127) == 127 && INT16_C(32767) == 32767 && \
+      INT32_C(2147483647) == 2147483647 && UINT32_C(4294967295) == 4294967295U)
+#error "INT*_C/UINT*_C must be cast-free integer constant expressions"
+#endif
+#if !(INTMAX_MIN == INTMAX_C(-9223372036854775807) - 1)
+#error "INTMAX_C must be usable in #if with INTMAX_MIN"
+#endif
+/* Every tier of the limit macros, individually, in #if (7.20.2).  */
+#if !(INT_LEAST8_MIN == -128 && INT_LEAST16_MAX == 32767 && \
+      INT_LEAST32_MIN < 0 && INT_LEAST64_MAX > 0)
+#error "least-width limits must be usable in #if, tier by tier"
+#endif
+#if !(UINT_LEAST8_MAX == 255 && UINT_LEAST16_MAX == 65535 && \
+      UINT_LEAST32_MAX == 4294967295U && UINT_LEAST64_MAX == UINT64_MAX)
+#error "uint least-width maxima must be usable in #if"
+#endif
+#if !(INT_FAST8_MIN < 0 && INT_FAST16_MAX >= 32767 && \
+      INT_FAST32_MIN < 0 && INT_FAST64_MAX > 0)
+#error "fast-width limits must be usable in #if, tier by tier"
+#endif
+#if !(UINT_FAST8_MAX >= 255 && UINT_FAST16_MAX >= 65535 && \
+      UINT_FAST32_MAX >= 4294967295U && UINT_FAST64_MAX == UINT64_MAX)
+#error "uint fast-width maxima must be usable in #if"
+#endif
+#if !(PTRDIFF_MIN <= -32767 && PTRDIFF_MAX >= 32767 && SIZE_MAX >= 65535U)
+#error "ptrdiff/size limits must be usable in #if"
+#endif
+#if !((SIG_ATOMIC_MIN <= -127 && SIG_ATOMIC_MAX >= 127) || \
+      (SIG_ATOMIC_MIN == 0 && SIG_ATOMIC_MAX >= 255))
+#error "sig_atomic limits must be usable in #if (C17 7.20.3)"
+#endif
+#if !(((WCHAR_MIN <= -127 && WCHAR_MAX >= 127) || (WCHAR_MIN == 0 && WCHAR_MAX >= 255)) && \
+      ((WINT_MIN <= -32767 && WINT_MAX >= 32767) || (WINT_MIN == 0 && WINT_MAX >= 65535)))
+#error "wchar/wint limits must be usable in #if (C17 7.20.3)"
+#endif
 
 /* C17 7.20.4.1: the constant macros expand to integer constant *expressions*
    whose type is the promoted type of the corresponding least-width type.  */
