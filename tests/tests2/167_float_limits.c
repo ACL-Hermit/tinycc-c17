@@ -141,18 +141,41 @@ _Static_assert(ULONG_MAX == 4294967295UL, "ulong max");
 /* 5.2.4.2.1p1: the macros have the promoted type of the corresponding
    object, so the short/char ones are int, LONG_* is long in every case.  */
 _Static_assert(_Generic(CHAR_BIT, int: 1, default: 0), "CHAR_BIT is int");
+_Static_assert(_Generic(SCHAR_MIN, int: 1, default: 0), "SCHAR_MIN is int");
 _Static_assert(_Generic(SCHAR_MAX, int: 1, default: 0), "SCHAR_MAX is int");
 _Static_assert(_Generic(UCHAR_MAX, int: 1, default: 0), "UCHAR_MAX is int");
+_Static_assert(_Generic(CHAR_MIN, int: 1, default: 0), "CHAR_MIN is int");
+_Static_assert(_Generic(CHAR_MAX, int: 1, default: 0), "CHAR_MAX is int");
+_Static_assert(_Generic(SHRT_MIN, int: 1, default: 0), "SHRT_MIN is int");
 _Static_assert(_Generic(SHRT_MAX, int: 1, default: 0), "SHRT_MAX is int");
 _Static_assert(_Generic(USHRT_MAX, int: 1, default: 0), "USHRT_MAX is int");
+_Static_assert(_Generic(INT_MIN, int: 1, default: 0), "INT_MIN is int");
 _Static_assert(_Generic(INT_MAX, int: 1, default: 0), "INT_MAX is int");
 _Static_assert(_Generic(UINT_MAX, unsigned int: 1, default: 0), "UINT_MAX");
 _Static_assert(_Generic(LONG_MAX, long: 1, default: 0), "LONG_MAX is long");
 _Static_assert(_Generic(LONG_MIN, long: 1, default: 0), "LONG_MIN is long");
 _Static_assert(_Generic(ULONG_MAX, unsigned long: 1, default: 0), "ULONG_MAX");
 _Static_assert(_Generic(LLONG_MAX, long long: 1, default: 0), "LLONG_MAX");
+_Static_assert(_Generic(LLONG_MIN, long long: 1, default: 0), "LLONG_MIN");
 _Static_assert(_Generic(ULLONG_MAX, unsigned long long: 1, default: 0),
                "ULLONG_MAX");
+
+/* A *partial* system header (only CHAR_BIT, see tests2/Makefile) must be
+   completed by the #ifndef fallbacks and must not shadow them: this is the
+   case that a real /usr/include/limits.h hides completely.  */
+#ifdef PARTIAL_SYS_HEADER
+# ifndef STUB_LIMITS_H
+#  error "the stub <limits.h> was not picked up by include_next"
+# endif
+_Static_assert(MB_LEN_MAX >= 1, "MB_LEN_MAX from the fallback");
+_Static_assert(SHRT_MAX == 32767 && USHRT_MAX == 65535, "short from fallback");
+_Static_assert(INT_MIN == -2147483647 - 1 && UINT_MAX == 4294967295U, "int");
+_Static_assert(LLONG_MIN == -9223372036854775807LL - 1, "llong min");
+_Static_assert(ULLONG_MAX == 18446744073709551615ULL, "ullong max");
+_Static_assert(_Generic(USHRT_MAX, int: 1, default: 0), "USHRT_MAX is int");
+_Static_assert(_Generic(UINT_MAX, unsigned int: 1, default: 0), "UINT_MAX");
+_Static_assert(_Generic(ULONG_MAX, unsigned long: 1, default: 0), "ULONG_MAX");
+#endif
 
 /* <float.h> is the same header with and without a C library: the C11/C17
    additions and the per-type constants must all be there.  */
